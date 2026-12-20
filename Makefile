@@ -4,7 +4,8 @@
 #   make            la bibliothèque lib/fanouaga.lib et les exemples
 #   make adf        la disquette build/fanouaga-exemples.adf (exemples, démarrage auto)
 #   make run        lance un exemple dans FS-UAE (A1200) : make run EXEMPLE=00_fondations/fondations
-#                   (par défaut le dernier, 03_sprites/sprites)
+#                   (par défaut le dernier, 04_son/son)
+#   make sons       recalcule data/demo.mod et data/demo.fsb (tools/demo_son.py)
 #   make run-thea   lance l'exemple dans la copie de la THEA1200 (tools/installer-thea.sh)
 #   make send       envoie l'exemple à fa_link sur la THEA1200 (câble série) et le lance
 #   make dist       archive de la version pour la Release GitHub
@@ -21,14 +22,16 @@ AS      = vasmm68k_mot
 ASFLAGS = -quiet -Fhunk -m68020 -nowarn=62
 LDLIBS  = -lamiga
 
-MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text
-ASMS    = fa_sys_asm fa_input_asm
+MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text fa_audio
+ASMS    = fa_sys_asm fa_input_asm ptplayer
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son
 # celui que lancent make run et make run-thea :
-EXEMPLE ?= 03_sprites/sprites
+EXEMPLE ?= 04_son/son
+# les données des exemples (police, musique, bruitages), à côté de l'exécutable
+DONNEES = data/police.faf data/demo.mod data/demo.fsb
 
 all: $(LIB) $(EXEMPLES:%=build/%) build/fa_link
 
@@ -110,7 +113,8 @@ adf: all
 	xdftool $(ADF) write build/01_ecran/ecran ecran
 	xdftool $(ADF) write build/02_bobs/bobs bobs
 	xdftool $(ADF) write build/03_sprites/sprites sprites
-	xdftool $(ADF) write data/police.faf police.faf
+	xdftool $(ADF) write build/04_son/son son
+	for f in $(DONNEES); do xdftool $(ADF) write $$f $$(basename $$f); done
 	xdftool $(ADF) write build/fa_link fa_link
 
 run: adf
@@ -125,19 +129,24 @@ DEV_REL  = $(patsubst $(DEV_TOUR)/%,%,$(CURDIR))
 run-thea: all
 	@test -f $(THEA)/thea-dev.fs-uae || { echo "Profil THEA1200 absent : bash tools/installer-thea.sh /chemin/A1200_tar.gz"; exit 1; }
 	@test "$(DEV_REL)" != "$(CURDIR)" || { echo "Ce projet ($(CURDIR)) n'est pas dans le dossier DEV: du profil ($(DEV_TOUR))."; echo "Déplacez-le dans $(DEV_TOUR), ou relancez installer-thea.sh avec TRV=<dossier parent>."; exit 1; }
+	cp $(DONNEES) build/$(dir $(EXEMPLE))
 	printf '; produit par make run-thea (FanouAGA)\nWait 15\nCD DEV:$(DEV_REL)/build/$(dir $(EXEMPLE))\n$(notdir $(EXEMPLE))\n' > $(DEV_TOUR)/lancer-thea
 	fs-uae $(THEA)/thea-dev.fs-uae
 
 # Envoi par le câble série à fa_link qui tourne sur la THEA1200 (tools/fa_send.py).
 FA_PORT ?= /dev/ttyUSB0
 send: all
-	python3 tools/fa_send.py --port $(FA_PORT) --fichier build/$(EXEMPLE)=RAM:fa/$(notdir $(EXEMPLE)) --lancer RAM:fa $(notdir $(EXEMPLE))
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier build/$(EXEMPLE)=RAM:fa/$(notdir $(EXEMPLE)) \
+		$(foreach f,$(DONNEES),--fichier $(f)=RAM:fa/$(notdir $(f))) --lancer RAM:fa $(notdir $(EXEMPLE))
+
+sons:
+	python3 tools/demo_son.py
 
 clean:
 	rm -rf dist
 	rm -rf build lib
 
-.PHONY: all adf link-adf serie-adf cle-thea run run-thea send clean
+.PHONY: all adf link-adf serie-adf cle-thea run run-thea send sons clean
 
 # Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
 VERSION := $(shell cat VERSION)

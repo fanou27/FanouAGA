@@ -13,5 +13,8 @@ void  fa__pal_build(UWORD *zone, UWORD ncouleurs);    /* écrit les MOVE, en noi
 /* sprites (fa_sprite.c) et liste copper de l'écran (fa_screen.c) */
 UWORD *fa__spr_data(UWORD sprite);        /* données DMA du sprite 0..7 (ou un sprite vide) */
 UWORD *fa__spr_vide(void);
+
+void *fa__vbr(void);                       /* table des vecteurs (0 sur 68000) */
+extern void (*fa__audio_fin)(void);        /* fa_audio_quit, appelé par fa_quit() */
 void   fa__spr_pointers(void);            /* réécrit les pointeurs de sprites dans la liste */
 #endif

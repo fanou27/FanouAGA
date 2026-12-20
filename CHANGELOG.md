@@ -1,5 +1,17 @@
 # Historique de FanouAGA
 
+## 0.6.0 (20 décembre 2026) - étape 5 : la musique et les bruitages
+
+- `fa_audio` : modules ProTracker et bruitages avec **ptplayer 6.4** de Frank Wille (domaine public,
+  `asm/ptplayer.s`, `asm/ptplayer.LICENSE`) sous l'interruption du timer A du CIA-B : `fa_mod_load/play/stop/
+  pause/volume/trigger`, banques de bruitages `fa_sons_load`, `fa_son_play` (voie la moins occupée) et
+  `fa_son_play_ex` (voie, priorité). `fa_quit()` arrête le son et rend le vecteur de niveau 6 tout seul.
+- `tools/fa_mod.py` : écrire un .mod depuis Python (samples bouclés ou non, patterns, effets) ;
+  `tools/fa_sons.py` : banque .fsb (format FASB) depuis des sons calculés ou des WAV, fin silencieuse rognée.
+- Exemple 04 (`04_son`) : un petit module calculé (`tools/demo_son.py`) et trois bruitages, au clavier ou au pad ;
+  `make send` envoie aussi les données des exemples (police, musique, bruitages).
+- Tutoriel : `doc/FanouAGA_etape5_musique_bruitages.pdf`.
+
 ## 0.5.1 (20 décembre 2026) - liaison série validée sur la THEA1200
 
 Liaison tour -> THEA1200 testée de bout en bout sur la vraie machine : `make send` envoie le programme

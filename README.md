@@ -44,7 +44,7 @@ int main(void)
 | `fa_blit` | copies, BOB avec masque (8 plans en une opération), restauration du fond, recopie à travers une silhouette | 0.4.0 |
 | `fa_sprite` | sprites AGA de 64 pixels, paires de 15 couleurs | 0.5.0 |
 | `fa_text` | polices bitmap proportionnelles (accents), `tools/fa_police.py` | 0.5.0 |
-| `fa_audio` | musique MOD (ptplayer) et bruitages | étape 5 |
+| `fa_audio` | musique ProTracker (ptplayer de Frank Wille, domaine public) et banques de bruitages, `tools/fa_mod.py`, `tools/fa_sons.py` | 0.6.0 |
 | `fa_file` | chargement des fichiers, mémoire chip libre, fermeture du Workbench | 0.2.0 |
 
 ## Prérequis (tour Linux)
@@ -126,9 +126,10 @@ CFLAGS   += -I$(FANOUAGA)/include
 FanouAGA/
 ├── include/      fanouaga.h et un en-tête par module (documentation des fonctions)
 ├── src/          modules en C
-├── asm/          interruptions et routines rapides en assembleur
+├── asm/          interruptions et routines rapides en assembleur ; ptplayer.s (domaine public)
 ├── examples/     un exemple par étape (00_fondations…)
-├── tools/        fa_conv.py (PNG -> FAIM), installer-thea.sh, fa_send.py, essai-liaison.sh,
+├── tools/        fa_conv.py (PNG -> FAIM), fa_mod.py (MOD), fa_sons.py (bruitages), demo_son.py,
+│                 installer-thea.sh, fa_send.py, essai-liaison.sh,
 │                 amiga/fa_link.c, amiga/fa_serie.c, thea-serie.cfg, outils de test série
 ├── doc/          tutoriels en PDF
 └── publier-github.sh

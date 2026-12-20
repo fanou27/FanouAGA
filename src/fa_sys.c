@@ -172,8 +172,12 @@ int fa_init(UWORD options)
     return 1;
 }
 
+void (*fa__audio_fin)(void);
+void *fa__vbr(void) { return vbr; }
+
 void fa_quit(void)
 {
+    if (fa__audio_fin) fa__audio_fin();          /* le son d'abord : il a son propre vecteur */
     if (pris) {
         /* 1. On arrête nos interruptions et notre DMA. */
         attendre_blitter();

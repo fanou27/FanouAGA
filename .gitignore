@@ -3,3 +3,4 @@ lib/
 dist/
 *.o
 *.uaem
+__pycache__/
