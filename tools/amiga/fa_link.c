@@ -28,7 +28,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define VERSION "fa_link 1.1 (FanouAGA)"
+#define VERSION "fa_link 1.2 (FanouAGA)"
 #define MAX_DONNEES 1100
 
 static struct MsgPort *port;
@@ -216,7 +216,10 @@ static void creer_dossiers(const char *nom)
 
 int main(int argc, char **argv)
 {
-    ULONG vitesse = 115200;
+    /* Vitesse de l'UART émulé. Sur la THEA1200, le lien USB vers la Pico est toujours à
+       115 200 bauds, mais Amiberry livre les octets à l'Amiga au rythme choisi ici : 38 400
+       laisse à serial.device le temps de tout lire (à 115 200, il en perd en rafale). */
+    ULONG vitesse = 38400;
     LONG unite = 0;
     int i, fin = 0;
     for (i = 1; i + 1 < argc; i += 2) {
@@ -231,7 +234,13 @@ int main(int argc, char **argv)
     while (!fin) {
         int n = recevoir();
         if (n == -2) { printf("Ctrl-C : fin.\n"); break; }
-        if (n < 0) { refuser("trame"); continue; }
+        if (n < 0) {                               /* trame abîmée : on vide le port */
+            ior->IOSer.io_Command = CMD_CLEAR;     /* (efface aussi un débordement) */
+            DoIO((struct IORequest *)ior);
+            poslu = nlu = 0;
+            refuser("trame");
+            continue;
+        }
         trame[3 + n] = 0;                          /* fin de chaîne pour les chemins */
         switch (trame[0]) {
         case 'H':

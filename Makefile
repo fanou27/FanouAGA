@@ -91,8 +91,12 @@ cle-thea: link-adf serie-adf
 	cp tools/thea-serie.cfg "$(CLE)/Games/fa_link.cfg"
 	cp build/fa_serie.adf "$(CLE)/Games/fa_serie.adf"
 	cp tools/thea-serie.cfg "$(CLE)/Games/fa_serie.cfg"
-	sync
-	@echo "Copié dans $(CLE)/Games : fa_link et fa_serie (.adf + .cfg). Éjecte la clé : umount \"$(CLE)\""
+	@xdftool "$(CLE)/Games/fa_link.adf" read fa_link build/verif-fa_link >/dev/null
+	@echo "Sur la clé : $$(grep -a -o 'fa_link 1\.[0-9]*' build/verif-fa_link | head -1)"
+	@# éjection propre : n'écrit que ce qui reste pour la clé (pas de sync général)
+	@gio mount -u "$(CLE)" 2>/dev/null || udisksctl unmount -p "$$(findmnt -n -o SOURCE --target "$(CLE)" | sed 's#/dev/##;s#^#block_devices/#')" >/dev/null 2>&1 \
+		&& echo "Clé éjectée : tu peux la retirer." \
+		|| echo "Éjecte la clé depuis le gestionnaire de fichiers avant de la retirer."
 
 
 ADF = build/fanouaga-exemples.adf

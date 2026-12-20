@@ -4,11 +4,15 @@
 
 - Liaison vérifiée sur la vraie machine (Pico 2 + CP2102) : la THEA1200 fixe le port USB à 115 200 bauds,
   et Amiberry ne relie le port série de l'Amiga à la Pico que si le `.cfg` contient `serial_port=/dev/ttyACM0`.
-- `fa_link` 1.1 : sans XON/XOFF (les trames se perdaient) ; compilé pour 68000.
-- `fa_send.py` : sans XON/XOFF, blocs de 256 octets (serial.device 3.1 perdait des octets au-delà).
+- `fa_link` 1.2 : sans XON/XOFF (les trames se perdaient) ; UART émulé à 38 400 bauds (à 115 200, serial.device
+  débordait sur la vraie THEA1200 ; l'USB reste à 115 200, Amiberry dose) ; `CMD_CLEAR` après une trame
+  abîmée ; compilé pour 68000.
+- `fa_send.py` : sans XON/XOFF, blocs de 256 octets ; réglages `--bloc/--tranche/--pause`
+  (ou `FA_BLOC`, `FA_TRANCHE`, `FA_PAUSE`).
 - `make link-adf` / `make serie-adf` : les disquettes embarquent `devs/serial.device`, pris dans le
   système THEA1200 local (il n'est pas dans la ROM 3.1 ; jamais publié sur GitHub).
-- `make cle-thea` : copie `fa_link.adf` et `fa_serie.adf` avec leur `.cfg` dans `Games/` de la clé.
+- `make cle-thea` : copie `fa_link.adf` et `fa_serie.adf` avec leur `.cfg` dans `Games/` de la clé,
+  affiche la version copiée et éjecte la clé (sans `sync` général).
 - `fa_pont` 1.1 : la LED indique l'état (éclair = non reconnue, fixe = reconnue, scintille = données) ;
   données transmises sans attendre DTR.
 - Outils de test : `fa_serie` (disquette) + `fa_serie_tour.py`, `cherche-vitesse.py`, `test-pc-pc.sh`.

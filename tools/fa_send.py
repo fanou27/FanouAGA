@@ -30,7 +30,7 @@ try:
 except ImportError:
     sys.exit("fa_send : il faut pyserial (sudo apt install python3-serial)")
 
-BLOC = 256   # trames courtes : serial.device 3.1 perd des octets au-delà, à 115 200 bauds
+BLOC = int(os.environ.get("FA_BLOC", "256"))   # octets de données par trame D
 SPECIAUX = (0x11, 0x13, 0x7D, 0x7E)
 
 
@@ -57,10 +57,22 @@ def emballer(type_, donnees=b""):
 
 
 class Lien:
-    def __init__(self, port, vitesse):
+    def __init__(self, port, vitesse, tranche=0, pause=0.0):
+        self.tranche, self.pause = tranche, pause
         # pas de XON/XOFF : chaque trame attend son accusé, l'Amiga n'est jamais débordé
         self.s = serial.Serial(port, vitesse, timeout=0.2, xonxoff=False)
         self.s.reset_input_buffer()
+
+    def ecrire(self, octets):
+        """Écrit une trame, par morceaux de `tranche` octets espacés de `pause` s si demandé
+        (laisse à l'Amiga le temps de vider son registre de réception)."""
+        if not self.tranche:
+            self.s.write(octets)
+            return
+        for i in range(0, len(octets), self.tranche):
+            self.s.write(octets[i:i + self.tranche])
+            self.s.flush()
+            time.sleep(self.pause)
 
     def lire_trame(self, attente):
         """Rend (type, données) ou None si rien avant `attente` secondes."""
@@ -94,7 +106,7 @@ class Lien:
     def echange(self, type_, donnees=b"", attente=3.0, essais=4):
         """Envoie une trame et rend la réponse ; renvoie la trame si elle s'est perdue."""
         for _ in range(essais):
-            self.s.write(emballer(type_, donnees))
+            self.ecrire(emballer(type_, donnees))
             r = self.lire_trame(attente)
             if r is None or r[0] == "?" or (r[0] == "n" and r[1] == b"trame"):
                 continue
@@ -114,6 +126,7 @@ def envoyer_fichier(lien, local, amiga):
     if t != "k":
         sys.exit(f"fa_send : {amiga} : refusé ({r.decode('latin-1', 'replace')})")
     debut = time.time()
+    BLOC = lien.bloc
     for i in range(0, len(data), BLOC):
         t, r = lien.echange("D", data[i:i + BLOC])
         if t != "k":
@@ -133,9 +146,15 @@ def main():
     ap.add_argument("--fichier", action="append", default=[], metavar="LOCAL=AMIGA")
     ap.add_argument("--lancer", nargs=2, metavar=("DOSSIER", "COMMANDE"))
     ap.add_argument("--quitter", action="store_true")
+    ap.add_argument("--bloc", type=int, default=BLOC, help="octets de données par trame (FA_BLOC)")
+    ap.add_argument("--tranche", type=int, default=int(os.environ.get("FA_TRANCHE", "0")),
+                    help="écrire par morceaux de N octets (0 = d'un coup) (FA_TRANCHE)")
+    ap.add_argument("--pause", type=float, default=float(os.environ.get("FA_PAUSE", "0.005")),
+                    help="pause en s entre deux morceaux (FA_PAUSE)")
     a = ap.parse_args()
 
-    lien = Lien(a.port, a.vitesse)
+    lien = Lien(a.port, a.vitesse, a.tranche, a.pause)
+    lien.bloc = a.bloc
     t, version = lien.echange("H")
     print(f"Connecté à {version.decode('latin-1')} sur {a.port}")
     for f in a.fichier:
