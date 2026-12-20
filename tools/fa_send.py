@@ -30,8 +30,10 @@ try:
 except ImportError:
     sys.exit("fa_send : il faut pyserial (sudo apt install python3-serial)")
 
-BLOC = int(os.environ.get("FA_BLOC", "256"))   # octets de données par trame D
-SPECIAUX = (0x11, 0x13, 0x7D, 0x7E)
+BLOC = int(os.environ.get("FA_BLOC", "128"))   # octets de données par trame D
+# Octets jamais envoyés bruts : tous les octets de contrôle (le port série Linux de la THEA1200
+# peut changer CR/LF, avaler XON/XOFF...), $7D/$7E (cadrage), $7F et $FF.
+SPECIAUX = frozenset(list(range(0x20)) + [0x7D, 0x7E, 0x7F, 0xFF])
 
 
 def crc16(data):
@@ -103,8 +105,10 @@ class Lien:
                     return (chr(tampon[0]), bytes(tampon[3:3 + n]))
         return None
 
-    def echange(self, type_, donnees=b"", attente=3.0, essais=4):
+    def echange(self, type_, donnees=b"", attente=None, essais=None):
         """Envoie une trame et rend la réponse ; renvoie la trame si elle s'est perdue."""
+        attente = attente or float(os.environ.get("FA_ATTENTE", "1.0"))
+        essais = essais or int(os.environ.get("FA_ESSAIS", "10"))
         for _ in range(essais):
             self.ecrire(emballer(type_, donnees))
             r = self.lire_trame(attente)
@@ -142,7 +146,8 @@ def envoyer_fichier(lien, local, amiga):
 def main():
     ap = argparse.ArgumentParser(description="Envoie des fichiers à fa_link et lance le programme")
     ap.add_argument("--port", default=os.environ.get("FA_PORT", "/dev/ttyUSB0"))
-    ap.add_argument("--vitesse", type=int, default=115200)
+    ap.add_argument("--vitesse", type=int, default=int(os.environ.get("FA_VITESSE", "115200")),
+                    help="bauds sur les fils (115200 : la THEA1200 impose cette vitesse à la Pico)")
     ap.add_argument("--fichier", action="append", default=[], metavar="LOCAL=AMIGA")
     ap.add_argument("--lancer", nargs=2, metavar=("DOSSIER", "COMMANDE"))
     ap.add_argument("--quitter", action="store_true")

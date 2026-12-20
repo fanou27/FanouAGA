@@ -105,7 +105,7 @@ Côté Amiga : `fa_image_load("titre.fai", FA_MEM_ANY)` avant `fa_init()`, puis
 
 ## Le câble série avec la THEA1200 (fa_link, make send)
 
-Une Raspberry Pi Pico 2 branchée sur la THEA1200 (firmware `tools/fa_pont/fa_pont.uf2`) et reliée à la
+Une Raspberry Pi Pico 2 branchée sur la THEA1200 (firmware officiel `debugprobe_on_pico2.uf2`) et reliée à la
 tour par un adaptateur USB-série 3,3 V : `fa_link` tourne sur la THEA1200, `make send` y envoie le
 programme (seuls les fichiers modifiés partent) et le lance. `make cle-thea` copie la disquette `fa_link.adf`
 et sa config Amiberry (`serial_port=/dev/ttyACM0`) dans `Games/` de la clé : on la démarre depuis le carrousel.
@@ -129,7 +129,7 @@ FanouAGA/
 ├── asm/          interruptions et routines rapides en assembleur
 ├── examples/     un exemple par étape (00_fondations…)
 ├── tools/        fa_conv.py (PNG -> FAIM), installer-thea.sh, fa_send.py, essai-liaison.sh,
-│                 amiga/fa_link.c, fa_pont/ (Pico 2)
+│                 amiga/fa_link.c, amiga/fa_serie.c, thea-serie.cfg, outils de test série
 ├── doc/          tutoriels en PDF
 └── publier-github.sh
 ```

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Test du câblage sans l'Amiga : la Pico branchée sur la TOUR.
+# Test du câblage sans l'Amiga : la Pico (firmware debugprobe) branchée sur la TOUR.
 # /dev/ttyUSB0 (adaptateur) <-> fils <-> Pico <-> /dev/ttyACM0
 ACM=${1:-/dev/ttyACM0}
 USB=${2:-/dev/ttyUSB0}
@@ -10,7 +10,7 @@ python3 - "$ACM" "$USB" <<'PY'
 import serial, sys, time, os
 acm, usb = sys.argv[1], sys.argv[2]
 a = serial.Serial(acm, 115200, timeout=2)
-u = serial.Serial(usb, 115200, timeout=2)
+u = serial.Serial(usb, int(__import__('os').environ.get('FA_VITESSE', '115200')), timeout=2)
 time.sleep(0.5); a.reset_input_buffer(); u.reset_input_buffer()
 def essai(nom, src, dst, msg):
     src.write(msg); src.flush()

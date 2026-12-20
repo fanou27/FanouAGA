@@ -3,7 +3,7 @@
  * (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
  *
  * À lancer sur la THEA1200 (ou un Amiga) depuis le Shell :  fa_link  [VITESSE 115200] [UNITE 0]
- * Côté tour :  make send   (tools/fa_send.py), par la Pico 2 « fa_pont » ou tout câble série.
+ * Côté tour :  make send   (tools/fa_send.py), par une Pico 2 (firmware debugprobe) ou tout câble série.
  *
  * Protocole (trames, gros-boutiste) :
  *   $7E, puis [type, longueur (2 octets), données, CRC-16 CCITT (2 octets)] « échappé » :
@@ -28,7 +28,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define VERSION "fa_link 1.2 (FanouAGA)"
+#define VERSION "fa_link 1.3 (FanouAGA)"
 #define MAX_DONNEES 1100
 
 static struct MsgPort *port;
@@ -158,7 +158,7 @@ static void envoyer(UBYTE type, const void *donnees, UWORD n)
     sortie[m++] = 0x7E;
     for (i = 0; i < n + 5; i++) {
         UBYTE b = brut[i];
-        if (b == 0x11 || b == 0x13 || b == 0x7D || b == 0x7E) { sortie[m++] = 0x7D; b ^= 0x20; }
+        if (b < 0x20 || b == 0x7D || b == 0x7E || b == 0x7F || b == 0xFF) { sortie[m++] = 0x7D; b ^= 0x20; }
         sortie[m++] = b;
     }
     iow->IOSer.io_Command = CMD_WRITE;
@@ -178,7 +178,7 @@ static int recevoir(void)
     for (;;) {
         c = octet(100);                         /* 2 s sans rien au milieu d'une trame */
         if (c == -2) return -2;
-        if (c < 0) return -1;
+        if (c < 0) { printf("trame %c incomplete : %u/%u octets\n", n ? trame[0] : '?', (unsigned)n, (unsigned)attendus); return -1; }
         if (c == 0x7E) { n = 0; esc = 0; attendus = 5; continue; }   /* nouvelle trame */
         if (c == 0x7D) { esc = 1; continue; }
         if (esc) { c ^= 0x20; esc = 0; }
@@ -191,7 +191,10 @@ static int recevoir(void)
         }
         if (n == attendus) break;
     }
-    if (crc16(trame, (ULONG)total + 3) != (UWORD)((trame[total + 3] << 8) | trame[total + 4])) return -1;
+    if (crc16(trame, (ULONG)total + 3) != (UWORD)((trame[total + 3] << 8) | trame[total + 4])) {
+        printf("trame %c abimee (CRC), %u octets\n", trame[0], (unsigned)n);
+        return -1;
+    }
     return total;
 }
 
@@ -216,9 +219,8 @@ static void creer_dossiers(const char *nom)
 
 int main(int argc, char **argv)
 {
-    /* Vitesse de l'UART émulé. Sur la THEA1200, le lien USB vers la Pico est toujours à
-       115 200 bauds, mais Amiberry livre les octets à l'Amiga au rythme choisi ici : 38 400
-       laisse à serial.device le temps de tout lire (à 115 200, il en perd en rafale). */
+    /* Vitesse de l'UART émulé. Sur la THEA1200 (Amiberry, serial_direct=true) elle n'a pas d'effet :
+       le lien USB vers la Pico est toujours à 115 200 bauds. Elle compte sur un vrai câble. */
     ULONG vitesse = 38400;
     LONG unite = 0;
     int i, fin = 0;

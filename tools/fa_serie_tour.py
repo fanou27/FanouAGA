@@ -9,7 +9,7 @@ except ImportError:
     sys.exit("il faut pyserial : sudo apt install python3-serial")
 
 port = sys.argv[1] if len(sys.argv) > 1 else "/dev/ttyUSB0"
-bauds = int(sys.argv[2]) if len(sys.argv) > 2 else 9600
+bauds = int(sys.argv[2]) if len(sys.argv) > 2 else int(__import__("os").environ.get("FA_VITESSE", "115200"))
 u = serial.Serial(port, bauds, timeout=0.1)
 print(f"fa_serie_tour : {port} à {bauds} bauds. Ctrl-C pour arrêter.\n")
 n = recus = 0

@@ -2,19 +2,24 @@
 
 ## 0.5.1 (20 décembre 2026) - liaison série validée sur la THEA1200
 
-- Liaison vérifiée sur la vraie machine (Pico 2 + CP2102) : la THEA1200 fixe le port USB à 115 200 bauds,
-  et Amiberry ne relie le port série de l'Amiga à la Pico que si le `.cfg` contient `serial_port=/dev/ttyACM0`.
-- `fa_link` 1.2 : sans XON/XOFF (les trames se perdaient) ; UART émulé à 38 400 bauds (à 115 200, serial.device
-  débordait sur la vraie THEA1200 ; l'USB reste à 115 200, Amiberry dose) ; `CMD_CLEAR` après une trame
-  abîmée ; compilé pour 68000.
-- `fa_send.py` : sans XON/XOFF, blocs de 256 octets ; réglages `--bloc/--tranche/--pause`
-  (ou `FA_BLOC`, `FA_TRANCHE`, `FA_PAUSE`).
-- `make link-adf` / `make serie-adf` : les disquettes embarquent `devs/serial.device`, pris dans le
-  système THEA1200 local (il n'est pas dans la ROM 3.1 ; jamais publié sur GitHub).
-- `make cle-thea` : copie `fa_link.adf` et `fa_serie.adf` avec leur `.cfg` dans `Games/` de la clé,
-  affiche la version copiée et éjecte la clé (sans `sync` général).
-- `fa_pont` 1.1 : la LED indique l'état (éclair = non reconnue, fixe = reconnue, scintille = données) ;
-  données transmises sans attendre DTR.
+Liaison tour -> THEA1200 testée de bout en bout sur la vraie machine : `make send` envoie le programme
+dans RAM: et le lance, environ 2,6 Ko/s (l'exemple 00 en moins de 5 s).
+
+- **Pico 2 : firmware officiel debugprobe** (`debugprobe_on_pico2.uf2`, raspberrypi/debugprobe) à la place
+  de `fa_pont`, retiré : il se bloquait quand son tampon d'envoi USB se remplissait (au bout d'environ
+  1 000 octets), ce qui faisait perdre des octets vers l'Amiga.
+- Amiberry ne relie le port série de l'Amiga à la Pico que si le `.cfg` contient `serial_port=/dev/ttyACM0`
+  (avec `serial_direct=true`, indispensable) ; la THEA1200 impose 115 200 bauds sur l'USB.
+- `fa_link` 1.3 : sans XON/XOFF ; `CMD_CLEAR` après une trame abîmée ; affiche la cause d'un refus
+  (incomplète x/y octets, ou CRC) ; compilé pour 68000.
+- Protocole : octets de contrôle ($00-$1F), $7D-$7F et $FF échappés dans les deux sens.
+- `fa_send.py` : 115 200 bauds, blocs de 128 octets (le meilleur compromis mesuré : 2,6 Ko/s ; 256 : 2,1 ;
+  64 : 1,3), 10 essais d'1 s par trame. Réglages : `FA_VITESSE`, `FA_BLOC`, `FA_ESSAIS`, `FA_ATTENTE`,
+  `FA_TRANCHE`/`FA_PAUSE` (espacement, plus lent sur la THEA1200).
+- `make link-adf` / `make serie-adf` : disquettes avec `devs/serial.device`, pris dans le système THEA1200
+  local (absent de la ROM 3.1 ; jamais publié sur GitHub).
+- `make cle-thea` : copie `fa_link.adf` et `fa_serie.adf` avec leur `.cfg` dans `Games/` de la clé, affiche
+  la version copiée et éjecte la clé (sans `sync` général).
 - Outils de test : `fa_serie` (disquette) + `fa_serie_tour.py`, `cherche-vitesse.py`, `test-pc-pc.sh`.
 - Doc : `doc/Liaison_serie_THEA1200.pdf` refaite (principe, code, mise en œuvre des deux côtés).
 
