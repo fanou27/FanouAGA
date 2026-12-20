@@ -90,6 +90,7 @@ void fa_bob_draw(fa_bitmap *dest, const fa_bob *bob, WORD x, WORD y, fa_rect *zo
     WORD h = (WORD)bob->height, saut = 0;
     UWORD decalage, mots = (UWORD)(bob->words + 1);
     UWORD ligne_src = (UWORD)(bob->words * 2);       /* octets d'une ligne d'un plan */
+    UWORD coupe = 0;                                 /* mots coupés à droite */
     ULONG d, s;
 
     if (zone) zone->words = zone->height = 0;
@@ -97,8 +98,13 @@ void fa_bob_draw(fa_bitmap *dest, const fa_bob *bob, WORD x, WORD y, fa_rect *zo
     if (haut < 0) { saut = (WORD)-haut; h += haut; haut = 0; }
     if (haut + h > (WORD)dest->height) h = (WORD)(dest->height - haut);
     if (gauche < 0) gauche = 0;
-    if (gauche + (WORD)mots * 16 > (WORD)dest->width) gauche = (WORD)(dest->width - mots * 16);
-    if (h <= 0) return;
+    if (h <= 0 || gauche >= (WORD)dest->width) return;
+    /* Écrêtage à droite (0.7.0) : on ne copie que les mots qui sont dans l'écran ; la
+       source saute le reste de sa ligne (modulo), et son dernier mot lu n'est plus masqué. */
+    if ((WORD)((gauche >> 4) + mots) > (WORD)(dest->width >> 4)) {
+        coupe = (UWORD)((gauche >> 4) + mots - (dest->width >> 4));
+        mots = (UWORD)(mots - coupe);
+    }
 
     decalage = (UWORD)(gauche & 15);
     d = (ULONG)haut * dest->modulo + (ULONG)(gauche >> 4) * 2;
@@ -111,13 +117,13 @@ void fa_bob_draw(fa_bitmap *dest, const fa_bob *bob, WORD x, WORD y, fa_rect *zo
     FA_REG(BLTCON0) = (UWORD)((decalage << 12) | 0x0FCA);
     FA_REG(BLTCON1) = (UWORD)(decalage << 12);
     FA_REG(BLTAFWM) = 0xFFFF;
-    FA_REG(BLTALWM) = 0x0000;
+    FA_REG(BLTALWM) = coupe ? 0xFFFF : 0x0000;
     FA_REG32(BLTAPT) = (ULONG)(bob->mask + s);
     FA_REG32(BLTBPT) = (ULONG)(bob->data + s);
     FA_REG32(BLTCPT) = (ULONG)(dest->planes + d);
     FA_REG32(BLTDPT) = (ULONG)(dest->planes + d);
-    FA_REG(BLTAMOD) = (UWORD)-2;
-    FA_REG(BLTBMOD) = (UWORD)-2;
+    FA_REG(BLTAMOD) = (UWORD)(coupe * 2 - 2);
+    FA_REG(BLTBMOD) = (UWORD)(coupe * 2 - 2);
     FA_REG(BLTCMOD) = (UWORD)(dest->rowbytes - mots * 2);
     FA_REG(BLTDMOD) = (UWORD)(dest->rowbytes - mots * 2);
     lancer((UWORD)(h * dest->depth), mots);
@@ -219,5 +225,34 @@ void fa_blit_mask_copy(fa_bitmap *dest, const fa_bitmap *src, const fa_mask *m, 
         FA_REG32(BLTCPT) = (ULONG)(dest->planes + decal_e + p * dest->rowbytes);
         FA_REG32(BLTDPT) = (ULONG)(dest->planes + decal_e + p * dest->rowbytes);
         lancer((UWORD)h, (UWORD)n);
+    }
+}
+
+/* 0.7.0 : la silhouette (plan 0 du masque) d'un BOB posé en (x, y), recalée sur les mots de
+   l'écran : de quoi redessiner un élément du décor devant un personnage. bits : en chip,
+   fa_mask_size(bob) octets au moins. Au processeur. */
+ULONG fa_mask_size(const fa_bob *bob)
+{
+    return (ULONG)(bob->words + 1) * 2 * bob->height;
+}
+
+void fa_mask_from_bob(fa_mask *m, UBYTE *bits, const fa_bob *bob, UWORD depth, WORD x, WORD y)
+{
+    WORD gauche = (WORD)(x - bob->ax);
+    UWORD dec = (UWORD)(gauche & 15), r, k;
+    UWORD *dst = (UWORD *)bits;
+    m->x = (WORD)(gauche & ~15);
+    m->y = (WORD)(y - bob->ay);
+    m->words = (UWORD)(bob->words + 1);
+    m->height = bob->height;
+    m->bits = bits;
+    for (r = 0; r < bob->height; r++) {
+        const UWORD *src = (const UWORD *)(bob->mask + (ULONG)r * bob->words * 2 * depth);
+        UWORD avant = 0;
+        for (k = 0; k < bob->words; k++) {
+            *dst++ = (UWORD)((avant << (16 - dec)) | (src[k] >> dec));
+            avant = src[k];
+        }
+        *dst++ = (UWORD)(dec ? avant << (16 - dec) : 0);
     }
 }

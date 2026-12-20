@@ -35,6 +35,8 @@ def main():
     ap.add_argument("--ttf")
     ap.add_argument("--taille", type=int, default=9, help="taille en pixels (défaut 9)")
     ap.add_argument("--gras", action="store_true")
+    ap.add_argument("--seuil", type=int, help="0.7.0 : dessin lissé puis seuil (0-255), plus lisible "
+                    "aux petites tailles que le dessin net (par exemple 110 pour 8 pixels)")
     a = ap.parse_args()
     police = ImageFont.truetype(a.ttf or trouver(a.gras), a.taille)
     asc, desc = police.getmetrics()
@@ -46,10 +48,15 @@ def main():
         if code < 0xA0 and code >= 0x7F:
             ch = " "
         l = max(1, min(16, round(police.getlength(ch))))
-        img = Image.new("1", (24, haut), 0)
-        d = ImageDraw.Draw(img)
-        d.fontmode = "1"
-        d.text((0, 0), ch, font=police, fill=1)
+        if a.seuil:
+            img = Image.new("L", (24, haut), 0)
+            ImageDraw.Draw(img).text((0, 0), ch, font=police, fill=255)
+            img = img.point(lambda v: 1 if v >= a.seuil else 0, "1")
+        else:
+            img = Image.new("1", (24, haut), 0)
+            d = ImageDraw.Draw(img)
+            d.fontmode = "1"
+            d.text((0, 0), ch, font=police, fill=1)
         px = img.load()
         for y in range(haut):
             m = 0

@@ -66,4 +66,10 @@ void fa_blit_mask_copy(fa_bitmap *dest, const fa_bitmap *src, const fa_mask *m, 
 /* 1 si le rectangle et le masque se touchent */
 int  fa_rect_hits_mask(const fa_rect *r, const fa_mask *m);
 
+/* 0.7.0 : la silhouette d'un BOB posé en (x, y) (par exemple un bloc du décor composé au
+   blitter), en fa_mask. bits : mémoire chip d'au moins fa_mask_size(bob) octets ;
+   depth = nombre de plans du jeu d'images (fa_bobset.depth). */
+ULONG fa_mask_size(const fa_bob *bob);
+void  fa_mask_from_bob(fa_mask *m, UBYTE *bits, const fa_bob *bob, UWORD depth, WORD x, WORD y);
+
 #endif

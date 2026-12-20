@@ -9,7 +9,7 @@ Premier jeu qui l'utilise : **Les Reliques de Ramsès II** (dépôt séparé `Re
 
 (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 
-Version actuelle : **0.5.0** (étape 4, sprites, texte et panneau). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+Version actuelle : **0.7.0** (écrêtage des BOB à droite, silhouettes de BOB, polices lissées). Historique : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Le principe
 

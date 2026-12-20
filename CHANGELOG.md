@@ -1,5 +1,13 @@
 # Historique de FanouAGA
 
+## 0.7.0 (20 décembre 2026) - pour l'étape 6 des Reliques
+
+- `fa_bob_draw` écrête maintenant à droite (les mots hors de l'écran ne sont pas copiés) au lieu de
+  décaler le BOB vers la gauche : un bloc posé au bord droit d'une salle reste à sa place.
+- `fa_mask_from_bob` et `fa_mask_size` : la silhouette d'un BOB posé à l'écran, en `fa_mask` aligné sur
+  les mots (pour redessiner un élément de décor composé au blitter devant un personnage).
+- `tools/fa_police.py --seuil N` : dessin lissé puis seuil, plus lisible aux petites tailles.
+
 ## 0.6.0 (20 décembre 2026) - étape 5 : la musique et les bruitages
 
 - `fa_audio` : modules ProTracker et bruitages avec **ptplayer 6.4** de Frank Wille (domaine public,
