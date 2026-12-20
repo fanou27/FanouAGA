@@ -1,0 +1,84 @@
+# Historique de FanouAGA
+
+## 0.5.1 (20 décembre 2026) - liaison série validée sur la THEA1200
+
+- Liaison vérifiée sur la vraie machine (Pico 2 + CP2102) : la THEA1200 fixe le port USB à 115 200 bauds,
+  et Amiberry ne relie le port série de l'Amiga à la Pico que si le `.cfg` contient `serial_port=/dev/ttyACM0`.
+- `fa_link` 1.1 : sans XON/XOFF (les trames se perdaient) ; compilé pour 68000.
+- `fa_send.py` : sans XON/XOFF, blocs de 256 octets (serial.device 3.1 perdait des octets au-delà).
+- `make link-adf` / `make serie-adf` : les disquettes embarquent `devs/serial.device`, pris dans le
+  système THEA1200 local (il n'est pas dans la ROM 3.1 ; jamais publié sur GitHub).
+- `make cle-thea` : copie `fa_link.adf` et `fa_serie.adf` avec leur `.cfg` dans `Games/` de la clé.
+- `fa_pont` 1.1 : la LED indique l'état (éclair = non reconnue, fixe = reconnue, scintille = données) ;
+  données transmises sans attendre DTR.
+- Outils de test : `fa_serie` (disquette) + `fa_serie_tour.py`, `cherche-vitesse.py`, `test-pc-pc.sh`.
+- Doc : `doc/Liaison_serie_THEA1200.pdf` refaite (principe, code, mise en œuvre des deux côtés).
+
+## 0.5.0 (20 décembre 2026) - étape 4 : sprites, texte, mémoire
+
+- `fa_sprite` : sprites AGA de 64 pixels de large (FMODE = $000F), par paires attachées de 15 couleurs ;
+  `fa_pair_alloc/plot/image/clear/move/hide`, banque de couleurs (`fa_spr_bank`, 240-255 par défaut) ;
+  pointeurs dans la liste copper de l'écran, sprites devant l'image (BPLCON2 = $0224).
+- `fa_text` : polices bitmap proportionnelles FAFT (latin-1, chaînes UTF-8), dans un bitmap ou une paire
+  de sprites ; `tools/fa_police.py` les produit depuis une police TrueType (DejaVu Sans par défaut).
+- `fa_wb_close()` réessaie pendant 2 s (une fenêtre de Shell peut être en train de se fermer).
+- `make link-adf` : disquette de démarrage de fa_link (sans Workbench, toute la chip est libre).
+- `make run-thea` lit l'emplacement de DEV: dans le profil (projet rangé dans un sous-dossier : accepté).
+- Exemple 03 : quatre paires de sprites, texte avec accents, contrôle de la position (x = 100).
+
+## 0.4.0 (20 décembre 2026) - étape 3 : le moteur isométrique
+
+- `fa_blit` : `fa_mask` (silhouette d'un plan posée sur l'écran), `fa_blit_mask_copy()` (recopie une
+  source à travers un masque, dans un rectangle : redessine le décor devant un personnage) et
+  `fa_rect_hits_mask()`.
+
+## 0.3.0 (20 décembre 2026) - étape 2 : le blitter et la manette
+
+- `fa_blit` : attente, effacement, copie d'un bitmap ou d'un rectangle aligné sur les mots, BOB avec
+  masque (cookie-cut, minterm $CA, décalage au pixel, modulo -2), en une seule opération pour les
+  8 plans entrelacés (registres BLTSIZV/BLTSIZH d'Agnus ECS/AGA) ; jeux de BOB au format FABO.
+- `fa_screen` : `fa_bitmap_alloc()`, un bitmap de plus au format de l'écran (le fond d'une salle).
+- `fa_input` : `fa_pad_read()`, manette CD32 (7 boutons, détection par les bits d'identification) ou
+  joystick à deux boutons ; touche F2.
+- `fa_time` : `fa_lines_since()`, lignes balayées trames sautées comprises (mesure du temps machine).
+- `fa_sys` : le blitter passe avant le processeur sur le bus (BLTPRI).
+- Exemple 02 : balles de 32 x 32 en 256 couleurs, nombre réglable, barre de temps machine.
+- Liaison série avec la THEA1200 : `tools/amiga/fa_link.c` (récepteur Amiga), `tools/fa_send.py` et
+  `make send` (tour), `tools/fa_pont/` (firmware de la Pico 2 : pont USB CDC-ACM <-> UART, source et .uf2),
+  `tools/essai-liaison.sh` (essai sans matériel : FS-UAE + socat).
+- Testé dans FS-UAE (A1200) : manette CD32 détectée, environ 8 balles de 32 x 32 x 8 plans par trame ;
+  liaison série : 7 Ko/s, fichiers déjà à jour sautés (CRC-32), code de retour transmis.
+
+## 0.2.0 (20 décembre 2026) - étape 1 : l'écran AGA
+
+- `fa_screen` : écran 320 x 256 (ou autre) de 1 à 8 plans, plans entrelacés, lecture vidéo 64 bits
+  (FMODE = 3, lignes alignées sur 8 octets), double tampon par deux petites listes copper qui sautent
+  (COPJMP2) dans une liste commune ; dessin au processeur (`fa_bm_clear`, `plot`, `hline`, `copy`).
+- `fa_palette` : palette 24 bits (banques de 32 couleurs, bits forts puis faibles par BPLCON3.LOCT),
+  écrite par le copper à partir de la ligne $10 ; niveaux, fondus d'entrée et de sortie, cycle de couleurs.
+- `fa_copper` : construction de listes (MOVE, WAIT avec passage de la ligne 255, fin).
+- `fa_file` : chargement de fichiers en chip ou en fast, mémoire chip libre, fermeture du Workbench
+  (rouvert par `fa_quit()`).
+- `fa_image` : images FAIM (palette 24 bits + plans entrelacés), copie dans un écran.
+- `fa_input` : lecture du joystick (directions et tir).
+- `fa_sys` : les 8 sprites sont désarmés à la prise de contrôle (plus de pointeur figé à l'écran).
+- `tools/fa_conv.py` : PNG vers FAIM (réduction à N couleurs, plans entrelacés).
+- Exemple 01 : dégradé 24 bits ligne à ligne en 256 couleurs, cadre d'alignement, fondus, cycle de palette.
+- `make run EXEMPLE=…` choisit l'exemple lancé ; `make run-thea` attend 15 s que le Workbench soit chargé.
+- Testé dans FS-UAE (A1200, AROS) et sur la copie de la THEA1200 : cadre droit sur toute la hauteur.
+
+## 0.1.0 (20 décembre 2026) - étape 0 : les fondations
+
+- Arborescence, Makefile (bibliothèque `lib/fanouaga.lib`, exemples, disquette ADF, lancement FS-UAE), tâches VS Code.
+- `fa_sys` : détection AGA (Lisa) et PAL, prise de contrôle complète (système, interruptions, DMA, vecteurs
+  via le VBR), interruption de trame avec fonction du jeu, liste copper, retour intact au système.
+- `fa_mem` : allocation chip ou quelconque, alignée sur 8 octets, libérée d'un coup.
+- `fa_time` : compteur de trames, attente de la trame, position du faisceau.
+- `fa_input` : clavier par l'interruption du CIA-A (touches enfoncées et appuis), bouton gauche de la souris.
+- Exemple 00 : fond qui change de teinte à chaque trame, barre copper, Échap rend la main.
+- `fa_init()` ouvre d'abord un petit écran AGA natif quand le Workbench est sur une carte RTG (THEA1200) :
+  le système bascule la sortie vidéo vers le chipset, et la rend à la carte RTG à `fa_quit()`.
+- Profil THEA1200 : `tools/installer-thea.sh` (ROM et Workbench de la clé USB dans FS-UAE, la tour en DEV:)
+  et `make run-thea`, qui lance le programme tout seul au démarrage du Workbench.
+- Exemple 00 : WAIT en ligne $1C avant la couleur du fond (plus de trame de retard en haut de l'écran).
+- Testé dans FS-UAE 3.1.66 (A1200, ROM AROS) : 1 106 trames en 22 s, retour au Shell, clavier du système intact ; et sur la copie de la THEA1200 (Kickstart 3.1, Workbench RTG).

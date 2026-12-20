@@ -1,0 +1,147 @@
+# FanouAGA - Makefile (tour Linux : vbcc, vasm, vlink, NDK 3.2, amitools, FS-UAE)
+# (c) 2026 ALONSO Stéphane [Fanou] - licence MIT, voir LICENSE.
+#
+#   make            la bibliothèque lib/fanouaga.lib et les exemples
+#   make adf        la disquette build/fanouaga-exemples.adf (exemples, démarrage auto)
+#   make run        lance un exemple dans FS-UAE (A1200) : make run EXEMPLE=00_fondations/fondations
+#                   (par défaut le dernier, 03_sprites/sprites)
+#   make run-thea   lance l'exemple dans la copie de la THEA1200 (tools/installer-thea.sh)
+#   make send       envoie l'exemple à fa_link sur la THEA1200 (câble série) et le lance
+#   make dist       archive de la version pour la Release GitHub
+#   make clean      efface ce qui est produit
+
+VBCC ?= $(HOME)/amiga/vbcc
+NDK  ?= $(HOME)/amiga/NDK3.2
+export VBCC
+export PATH := $(VBCC)/bin:$(HOME)/.local/bin:$(PATH)
+
+CC      = vc
+CFLAGS  = +aos68k -c99 -O2 -cpu=68020 -Iinclude -I$(NDK)/Include_H
+AS      = vasmm68k_mot
+ASFLAGS = -quiet -Fhunk -m68020 -nowarn=62
+LDLIBS  = -lamiga
+
+MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text
+ASMS    = fa_sys_asm fa_input_asm
+OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
+LIB     = lib/fanouaga.lib
+
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites
+# celui que lancent make run et make run-thea :
+EXEMPLE ?= 03_sprites/sprites
+
+all: $(LIB) $(EXEMPLES:%=build/%) build/fa_link
+
+# fa_link : le récepteur série à lancer sur la THEA1200 (voir tools/fa_send.py)
+build/fa_link: tools/amiga/fa_link.c | build/obj
+	$(CC) +aos68k -c99 -O2 -cpu=68000 -I$(NDK)/Include_H $< -o $@ -lamiga
+
+build/obj/%.o: src/%.c include/*.h src/fa_interne.h | build/obj
+	$(CC) $(CFLAGS) -c $< -o $@
+
+build/obj/%.o: asm/%.s | build/obj
+	$(AS) $(ASFLAGS) $< -o $@
+
+# Une bibliothèque Amiga au format « hunk » n'est que la suite des fichiers objets.
+$(LIB): $(OBJS) | lib
+	cat $(OBJS) > $@
+
+build/%: examples/%.c $(LIB)
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) $< $(LIB) -o $@ $(LDLIBS)
+
+build/obj lib:
+	mkdir -p $@
+
+# Disquette de démarrage de fa_link pour la THEA1200 : sans Workbench, toute la chip est libre.
+LINK_ADF = build/fa_link.adf
+# serial.device n'est pas dans la ROM 3.1 : on le prend dans le système de TA THEA1200
+# (fichier sous licence : il reste chez toi, jamais sur GitHub).
+build/serial.device:
+	@test -f $(THEA)/thea1200_system.hdf || { echo "Il manque $(THEA)/thea1200_system.hdf (tools/installer-thea.sh)"; exit 1; }
+	xdftool $(THEA)/thea1200_system.hdf read DEVS/serial.device $@
+
+link-adf: build/fa_link build/serial.device
+	rm -f $(LINK_ADF)
+	xdftool $(LINK_ADF) create + format "FaLink" + boot install + makedir s + makedir devs
+	printf 'fa_link\n' > build/link-startup
+	xdftool $(LINK_ADF) write build/link-startup s/startup-sequence + write build/fa_link fa_link \
+		+ write build/serial.device devs/serial.device
+
+# Disquette de test du port série : envoie « bonjour ici TheA1200 » toutes les 10 s,
+# affiche ce qui arrive. À mettre dans Games/ de la clé avec tools/fa_serie.cfg.
+build/fa_serie: tools/amiga/fa_serie.c | build/obj
+	$(CC) +aos68k -c99 -O2 -cpu=68000 -I$(NDK)/Include_H $< -o $@ -lamiga
+
+serie-adf: build/fa_serie build/serial.device
+	rm -f build/fa_serie.adf
+	xdftool build/fa_serie.adf create + format "FaSerie" + boot install + makedir s + makedir devs
+	printf 'fa_serie\n' > build/serie-startup
+	xdftool build/fa_serie.adf write build/serie-startup s/startup-sequence + write build/fa_serie fa_serie \
+		+ write build/serial.device devs/serial.device
+
+# Copie les deux disquettes et leur config Amiberry dans Games/ de la clé du Workbench
+# THEA1200 (branchée sur la tour). Le .cfg porte le même nom que la disquette :
+# c'est lui qui relie le port série de l'Amiga à la Pico (serial_port=/dev/ttyACM0).
+CLE ?= $(patsubst %/thea1200_system.uae,%,$(firstword $(wildcard /media/$(USER)/*/thea1200_system.uae)))
+cle-thea: link-adf serie-adf
+	@test -n "$(CLE)" -a -f "$(CLE)/thea1200_system.uae" || { echo "Clé THEA1200 introuvable : branche-la, ou make cle-thea CLE=/media/..."; exit 1; }
+	mkdir -p "$(CLE)/Games"
+	cp $(LINK_ADF) "$(CLE)/Games/fa_link.adf"
+	cp tools/thea-serie.cfg "$(CLE)/Games/fa_link.cfg"
+	cp build/fa_serie.adf "$(CLE)/Games/fa_serie.adf"
+	cp tools/thea-serie.cfg "$(CLE)/Games/fa_serie.cfg"
+	sync
+	@echo "Copié dans $(CLE)/Games : fa_link et fa_serie (.adf + .cfg). Éjecte la clé : umount \"$(CLE)\""
+
+
+ADF = build/fanouaga-exemples.adf
+adf: all
+	rm -f $(ADF)
+	xdftool $(ADF) create + format "FanouAGA" + boot install
+	xdftool $(ADF) makedir s
+	printf '$(notdir $(EXEMPLE))\n' > build/startup-sequence
+	xdftool $(ADF) write build/startup-sequence s/startup-sequence
+	xdftool $(ADF) write build/00_fondations/fondations fondations
+	xdftool $(ADF) write build/01_ecran/ecran ecran
+	xdftool $(ADF) write build/02_bobs/bobs bobs
+	xdftool $(ADF) write build/03_sprites/sprites sprites
+	xdftool $(ADF) write data/police.faf police.faf
+	xdftool $(ADF) write build/fa_link fa_link
+
+run: adf
+	fs-uae exemples.fs-uae
+
+# Profil THEA1200 : même ROM et même Workbench que la vraie machine, la tour en DEV:.
+# Le Workbench exécute DEV:lancer-thea au démarrage (voir tools/installer-thea.sh).
+THEA    ?= $(HOME)/amiga/thea
+# DEV: = le dossier donné au profil par installer-thea.sh (ligne hard_drive_2)
+DEV_TOUR = $(shell sed -n 's/^hard_drive_2 = //p' $(THEA)/thea-dev.fs-uae 2>/dev/null)
+DEV_REL  = $(patsubst $(DEV_TOUR)/%,%,$(CURDIR))
+run-thea: all
+	@test -f $(THEA)/thea-dev.fs-uae || { echo "Profil THEA1200 absent : bash tools/installer-thea.sh /chemin/A1200_tar.gz"; exit 1; }
+	@test "$(DEV_REL)" != "$(CURDIR)" || { echo "Ce projet ($(CURDIR)) n'est pas dans le dossier DEV: du profil ($(DEV_TOUR))."; echo "Déplacez-le dans $(DEV_TOUR), ou relancez installer-thea.sh avec TRV=<dossier parent>."; exit 1; }
+	printf '; produit par make run-thea (FanouAGA)\nWait 15\nCD DEV:$(DEV_REL)/build/$(dir $(EXEMPLE))\n$(notdir $(EXEMPLE))\n' > $(DEV_TOUR)/lancer-thea
+	fs-uae $(THEA)/thea-dev.fs-uae
+
+# Envoi par le câble série à fa_link qui tourne sur la THEA1200 (tools/fa_send.py).
+FA_PORT ?= /dev/ttyUSB0
+send: all
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier build/$(EXEMPLE)=RAM:fa/$(notdir $(EXEMPLE)) --lancer RAM:fa $(notdir $(EXEMPLE))
+
+clean:
+	rm -rf dist
+	rm -rf build lib
+
+.PHONY: all adf link-adf serie-adf cle-thea run run-thea send clean
+
+# Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
+VERSION := $(shell cat VERSION)
+dist: adf
+	rm -rf dist && mkdir -p dist/FanouAGA-$(VERSION)
+	cp -r include lib LICENSE README.md CHANGELOG.md dist/FanouAGA-$(VERSION)/
+	cp $(ADF) dist/FanouAGA-$(VERSION)-exemples.adf
+	cd dist && zip -qr FanouAGA-$(VERSION).zip FanouAGA-$(VERSION) && rm -rf FanouAGA-$(VERSION)
+	@echo "dist/ : $$(ls dist)"
+
+.PHONY: dist
