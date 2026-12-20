@@ -9,7 +9,7 @@ Premier jeu qui l'utilise : **Les Reliques de Ramsès II** (dépôt séparé `Re
 
 (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 
-Version actuelle : **0.7.0** (écrêtage des BOB à droite, silhouettes de BOB, polices lissées). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+Version actuelle : **0.7.1** (fa_link 1.4 : écrire une disquette par le câble série ; écrêtage des BOB à droite, silhouettes de BOB, polices lissées). Historique : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Le principe
 

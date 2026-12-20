@@ -13,6 +13,9 @@
 #                           (même CRC-32) n'est pas renvoyé
 #   --lancer DOSSIER COMMANDE   lance la commande dans ce dossier et attend sa fin
 #   --quitter               arrête fa_link
+#   --adf IMAGE.adf [--unite N]   (fa_link 1.4) écrit l'image dans la disquette du lecteur DFN:
+#                           (DF1: par défaut) : seules les pistes différentes sont envoyées,
+#                           puis la disquette est relue et vérifiée (CRC-32)
 #   Le port vient aussi de la variable FA_PORT (défaut /dev/ttyUSB0).
 #
 #  Protocole : voir l'en-tête de tools/amiga/fa_link.c. Il faut pyserial :
@@ -143,6 +146,52 @@ def envoyer_fichier(lien, local, amiga):
     print(f"\r  > {amiga} : {len(data)} octets en {duree:.1f} s ({len(data) / max(duree, 0.01) / 1024:.1f} Ko/s)")
 
 
+PISTE, NPISTES = 11 * 512, 160
+
+
+def ecrire_adf(lien, image, unite):
+    data = open(image, "rb").read()
+    if len(data) != PISTE * NPISTES:
+        sys.exit(f"fa_send : {image} n'est pas une disquette DD de 880 Ko ({len(data)} octets)")
+    fin = time.time() + 120
+    while True:
+        t, r = lien.echange("A", bytes([unite]))
+        if t == "k":
+            break
+        raison = r.decode("latin-1", "replace")
+        if raison == "pas de disquette" and time.time() < fin:
+            print(f"\r  DF{unite}: vide : mets la disquette cible dans le lecteur (2 min au plus)...", end="", flush=True)
+            time.sleep(2)
+            continue
+        sys.exit(f"\nfa_send : DF{unite}: refusé ({raison})")
+    print(f"  DF{unite}: ouvert, lecture des pistes déjà présentes...")
+    t, r = lien.echange("K", attente=90, essais=2)
+    if t != "k" or len(r) != NPISTES * 4:
+        sys.exit("fa_send : lecture de la disquette impossible")
+    deja = struct.unpack(f">{NPISTES}I", r)
+    a_faire = [p for p in range(NPISTES) if zlib.crc32(data[p * PISTE:(p + 1) * PISTE]) & 0xFFFFFFFF != deja[p]]
+    print(f"  {len(a_faire)} pistes sur {NPISTES} à écrire ({len(a_faire) * PISTE // 1024} Ko)")
+    debut = time.time()
+    for k, p in enumerate(a_faire):
+        piste = data[p * PISTE:(p + 1) * PISTE]
+        for o in range(0, PISTE, lien.bloc):
+            morceau = piste[o:o + lien.bloc]
+            derniere = o + len(morceau) == PISTE
+            t, r = lien.echange("P", struct.pack(">HH", p, o) + morceau, attente=10 if derniere else None)
+            if t != "k":
+                sys.exit(f"\nfa_send : piste {p} : {r.decode('latin-1', 'replace')}")
+        ecoule = time.time() - debut
+        reste = ecoule / (k + 1) * (len(a_faire) - k - 1)
+        print(f"\r  > piste {p:3d} ({k + 1}/{len(a_faire)}), reste environ {reste:.0f} s   ", end="", flush=True)
+    print(f"\n  Relecture et vérification...")
+    t, r = lien.echange("Z", attente=120, essais=2)
+    if t != "k" or len(r) != 4:
+        sys.exit("fa_send : vérification impossible")
+    if struct.unpack(">I", r)[0] != zlib.crc32(data) & 0xFFFFFFFF:
+        sys.exit("fa_send : la disquette relue ne correspond pas à l'image !")
+    print(f"  DF{unite}: disquette écrite et vérifiée en {time.time() - debut:.0f} s.")
+
+
 def main():
     ap = argparse.ArgumentParser(description="Envoie des fichiers à fa_link et lance le programme")
     ap.add_argument("--port", default=os.environ.get("FA_PORT", "/dev/ttyUSB0"))
@@ -151,6 +200,9 @@ def main():
     ap.add_argument("--fichier", action="append", default=[], metavar="LOCAL=AMIGA")
     ap.add_argument("--lancer", nargs=2, metavar=("DOSSIER", "COMMANDE"))
     ap.add_argument("--quitter", action="store_true")
+    ap.add_argument("--adf", help="image de disquette à écrire dans un lecteur de l'Amiga (fa_link 1.4)")
+    ap.add_argument("--unite", type=int, default=int(os.environ.get("FA_UNITE", "1")),
+                    help="lecteur pour --adf : 0 à 3 (DF0: à DF3:), 1 par défaut (FA_UNITE)")
     ap.add_argument("--bloc", type=int, default=BLOC, help="octets de données par trame (FA_BLOC)")
     ap.add_argument("--tranche", type=int, default=int(os.environ.get("FA_TRANCHE", "0")),
                     help="écrire par morceaux de N octets (0 = d'un coup) (FA_TRANCHE)")
@@ -165,6 +217,10 @@ def main():
     for f in a.fichier:
         local, amiga = f.split("=", 1)
         envoyer_fichier(lien, local, amiga)
+    if a.adf:
+        if b"1.4" > version.split(b" ")[1] if b" " in version else True:
+            sys.exit("fa_send : --adf demande fa_link 1.4 (make cle-thea pour le mettre sur la clé)")
+        ecrire_adf(lien, a.adf, a.unite)
     if a.lancer:
         dossier, commande = a.lancer
         t, r = lien.echange("R", dossier.encode("latin-1") + b"\0" + commande.encode("latin-1"))

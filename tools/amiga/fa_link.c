@@ -13,7 +13,12 @@
  * Tour -> Amiga :  H bonjour | C chemin + CRC-32 (le fichier est-il déjà là ?) |
  *                  F taille + chemin (ouvrir) | D données (1 Ko au plus) | E fin du fichier |
  *                  R dossier \0 commande (lancer) | Q quitter fa_link
- * Amiga -> tour :  h version | k bien reçu | n refus + raison | r code de retour du programme
+ *                  1.4, écrire une disquette (une image ADF) dans un lecteur DF0: à DF3: :
+ *                  A unité (ouvrir le lecteur) | K (CRC-32 des 160 pistes déjà sur la disquette) |
+ *                  P piste (2) + position (2) + données (une piste complète = 5 632 octets est
+ *                  écrite dès qu'elle est remplie) | Z (fin : relecture, CRC-32 de toute la disquette)
+ * Amiga -> tour :  h version | k bien reçu (+ données pour K et Z) | n refus + raison |
+ *                  r code de retour du programme
  * Chaque trame attend sa réponse : pas de débordement possible, une trame abîmée est renvoyée.
  */
 #include <stdio.h>
@@ -23,12 +28,13 @@
 #include <exec/memory.h>
 #include <exec/io.h>
 #include <devices/serial.h>
+#include <devices/trackdisk.h>
 #include <dos/dos.h>
 #include <dos/dostags.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define VERSION "fa_link 1.3 (FanouAGA)"
+#define VERSION "fa_link 1.4 (FanouAGA)"
 #define MAX_DONNEES 1100
 
 static struct MsgPort *port;
@@ -217,6 +223,103 @@ static void creer_dossiers(const char *nom)
     }
 }
 
+/* ------------------------------------------------------------------ disquette (1.4) */
+#define PISTE (11 * 512)                     /* une face d'un cylindre DD : 5 632 octets */
+#define NPISTES 160
+static struct MsgPort *dport;
+static struct IOExtTD *dio;
+static int dunite = -1;
+static UBYTE *piste_buf;
+static char dnom[8];
+
+static LONG td(UWORD commande, ULONG offset, ULONG longueur, APTR donnees)
+{
+    dio->iotd_Req.io_Command = commande;
+    dio->iotd_Req.io_Offset = offset;
+    dio->iotd_Req.io_Length = longueur;
+    dio->iotd_Req.io_Data = donnees;
+    dio->iotd_Req.io_Flags = 0;
+    return DoIO((struct IORequest *)dio);
+}
+
+static void disque_fermer(void)
+{
+    if (dunite < 0) return;
+    td(CMD_UPDATE, 0, 0, NULL);
+    td(TD_MOTOR, 0, 0, NULL);
+    CloseDevice((struct IORequest *)dio);
+    Inhibit((STRPTR)dnom, DOSFALSE);          /* le DOS relit la disquette */
+    printf("%s : disquette rendue au DOS.\n", dnom);
+    dunite = -1;
+}
+
+static const char *disque_ouvrir(int u)
+{
+    disque_fermer();
+    if (u < 0 || u > 3) return "unite";
+    if (!dport && !(dport = CreateMsgPort())) return "memoire";
+    if (!dio && !(dio = (struct IOExtTD *)CreateIORequest(dport, sizeof(struct IOExtTD)))) return "memoire";
+    if (!piste_buf && !(piste_buf = (UBYTE *)AllocMem(PISTE, MEMF_CHIP | MEMF_CLEAR))) return "memoire";
+    if (OpenDevice((STRPTR)TD_NAME, (ULONG)u, (struct IORequest *)dio, 0)) return "pas de lecteur";
+    sprintf(dnom, "DF%d:", u);
+    td(TD_CHANGESTATE, 0, 0, NULL);
+    if (dio->iotd_Req.io_Actual) { CloseDevice((struct IORequest *)dio); return "pas de disquette"; }
+    td(TD_PROTSTATUS, 0, 0, NULL);
+    if (dio->iotd_Req.io_Actual) { CloseDevice((struct IORequest *)dio); return "protegee"; }
+    Inhibit((STRPTR)dnom, DOSTRUE);           /* le DOS ne touche plus à la disquette */
+    dunite = u;
+    printf("%s : ecriture d'une image de disquette...\n", dnom);
+    return NULL;
+}
+
+static ULONG crc32_bloc(ULONG c, const UBYTE *p, ULONG n)
+{
+    while (n--) c = table_crc32[(c ^ *p++) & 0xff] ^ (c >> 8);
+    return c;
+}
+
+/* CRC-32 de chaque piste (K) ou de toute la disquette (Z) */
+static int relire(UBYTE *crcs, ULONG *total)
+{
+    ULONG t, c, tout = 0xFFFFFFFFUL;
+    for (t = 0; t < NPISTES; t++) {
+        if (td(CMD_READ, t * PISTE, PISTE, piste_buf)) return 0;
+        tout = crc32_bloc(tout, piste_buf, PISTE);
+        if (crcs) {
+            c = crc32_bloc(0xFFFFFFFFUL, piste_buf, PISTE) ^ 0xFFFFFFFFUL;
+            crcs[t * 4] = (UBYTE)(c >> 24); crcs[t * 4 + 1] = (UBYTE)(c >> 16);
+            crcs[t * 4 + 2] = (UBYTE)(c >> 8); crcs[t * 4 + 3] = (UBYTE)c;
+        }
+    }
+    td(TD_MOTOR, 0, 0, NULL);
+    *total = tout ^ 0xFFFFFFFFUL;
+    return 1;
+}
+
+/* À l'ouverture : quels lecteurs, et quelle disquette dedans ? */
+static void montrer_lecteurs(void)
+{
+    int u;
+    struct MsgPort *mp = CreateMsgPort();
+    struct IOExtTD *io = mp ? (struct IOExtTD *)CreateIORequest(mp, sizeof(struct IOExtTD)) : NULL;
+    if (!io) return;
+    for (u = 0; u < 4; u++) {
+        if (OpenDevice((STRPTR)TD_NAME, (ULONG)u, (struct IORequest *)io, 0)) continue;
+        io->iotd_Req.io_Command = TD_CHANGESTATE;
+        DoIO((struct IORequest *)io);
+        printf("  DF%d: %s", u, io->iotd_Req.io_Actual ? "vide" : "disquette");
+        if (!io->iotd_Req.io_Actual) {
+            io->iotd_Req.io_Command = TD_PROTSTATUS;
+            DoIO((struct IORequest *)io);
+            printf(io->iotd_Req.io_Actual ? " (protegee)" : " (inscriptible)");
+        }
+        printf("\n");
+        CloseDevice((struct IORequest *)io);
+    }
+    DeleteIORequest((struct IORequest *)io);
+    DeleteMsgPort(mp);
+}
+
 int main(int argc, char **argv)
 {
     /* Vitesse de l'UART émulé. Sur la THEA1200 (Amiberry, serial_direct=true) elle n'a pas d'effet :
@@ -231,6 +334,8 @@ int main(int argc, char **argv)
     printf("%s - port serie, unite %ld, %lu bauds. Ctrl-C pour quitter.\n", VERSION, (long)unite, vitesse);
     init_crc32();
     if (!ouvrir(unite, vitesse)) { fermer(); return 20; }
+    printf("Lecteurs de disquettes :\n");
+    montrer_lecteurs();
     printf("En attente de la tour...\n");
 
     while (!fin) {
@@ -295,6 +400,46 @@ int main(int argc, char **argv)
             envoyer('r', code, 4);
             break;
         }
+        case 'A': {                                /* unité : ouvrir un lecteur pour l'écrire */
+            const char *err = disque_ouvrir(trame[3]);
+            if (err) refuser(err); else envoyer('k', NULL, 0);
+            break;
+        }
+        case 'K': {                                /* CRC-32 des pistes présentes */
+            static UBYTE crcs[NPISTES * 4];
+            ULONG total;
+            if (dunite < 0) { refuser("pas de lecteur ouvert"); break; }
+            if (!relire(crcs, &total)) { refuser("lecture"); break; }
+            envoyer('k', crcs, sizeof crcs);
+            break;
+        }
+        case 'P': {                                /* piste (2) + position (2) + données */
+            UWORD t = (UWORD)((trame[3] << 8) | trame[4]), o = (UWORD)((trame[5] << 8) | trame[6]);
+            int m = n - 4;
+            if (dunite < 0) { refuser("pas de lecteur ouvert"); break; }
+            if (t >= NPISTES || m < 0 || (ULONG)o + m > PISTE) { refuser("piste"); break; }
+            memcpy(piste_buf + o, trame + 7, (size_t)m);
+            if ((ULONG)o + m == PISTE) {           /* piste complète : on l'écrit (le même envoi */
+                if (td(TD_FORMAT, (ULONG)t * PISTE, PISTE, piste_buf)) { refuser("ecriture piste"); break; }
+                printf("\r  piste %3u/160", (unsigned)t + 1);   /* deux fois ne gêne pas) */
+                fflush(stdout);
+            }
+            envoyer('k', NULL, 0);
+            break;
+        }
+        case 'Z': {                                /* fin : relire et rendre le CRC-32 */
+            ULONG total;
+            UBYTE c[4];
+            if (dunite < 0) { refuser("pas de lecteur ouvert"); break; }
+            td(CMD_UPDATE, 0, 0, NULL);
+            td(CMD_CLEAR, 0, 0, NULL);             /* oublier le tampon : relire le disque */
+            if (!relire(NULL, &total)) { refuser("relecture"); break; }
+            printf("\n");
+            disque_fermer();
+            c[0] = (UBYTE)(total >> 24); c[1] = (UBYTE)(total >> 16); c[2] = (UBYTE)(total >> 8); c[3] = (UBYTE)total;
+            envoyer('k', c, 4);
+            break;
+        }
         case 'Q':
             envoyer('k', NULL, 0);
             fin = 1;
@@ -303,6 +448,10 @@ int main(int argc, char **argv)
             refuser("type");
         }
     }
+    disque_fermer();
+    if (piste_buf) FreeMem(piste_buf, PISTE);
+    if (dio) DeleteIORequest((struct IORequest *)dio);
+    if (dport) DeleteMsgPort(dport);
     fermer();
     return 0;
 }

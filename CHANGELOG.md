@@ -1,5 +1,18 @@
 # Historique de FanouAGA
 
+## 0.7.1 (20 décembre 2026) - fa_link 1.4 : écrire une disquette par le câble série
+
+- `fa_link` 1.4 sait écrire une image .adf dans un lecteur DF0: à DF3: (trackdisk.device, pistes
+  entières en TD_FORMAT, le DOS mis de côté par Inhibit pendant l'écriture) ; au démarrage il liste les
+  lecteurs et ce qu'ils contiennent. Sur la THEA1200, la disquette du lecteur est un fichier .adf de la
+  clé : il est réécrit sans retirer la clé.
+- `fa_send.py --adf IMAGE --unite N` (DF1: par défaut, `FA_UNITE`) : lit d'abord le CRC-32 des 160 pistes
+  déjà sur la disquette et n'envoie que celles qui changent, puis fait relire toute la disquette et
+  compare son CRC-32 avec l'image. Attend jusqu'à 2 minutes qu'on mette une disquette dans le lecteur.
+- `make send-adf` ; `make cle-thea` affiche les chemins de fichiers vus par la THEA1200 (pour `floppy1=`).
+- Essai FS-UAE (deux lecteurs, câble série simulé) : la disquette du jeu écrite dans DF1:, vérifiée, et
+  le fichier .adf de l'hôte est identique octet pour octet à l'image envoyée (environ 2,2 Ko/s).
+
 ## 0.7.0 (20 décembre 2026) - pour l'étape 6 des Reliques
 
 - `fa_bob_draw` écrête maintenant à droite (les mots hors de l'écran ne sont pas copiés) au lieu de
