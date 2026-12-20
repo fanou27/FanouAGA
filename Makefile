@@ -3,15 +3,11 @@
 #
 #   make            la bibliothèque lib/fanouaga.lib et les exemples
 #   make adf        la disquette build/fanouaga-exemples.adf (exemples, démarrage auto)
-<<<<<<< HEAD
 #   make run        lance un exemple dans FS-UAE (A1200) : make run EXEMPLE=00_fondations/fondations
 #                   (par défaut le dernier, 03_sprites/sprites)
 #   make run-thea   lance l'exemple dans la copie de la THEA1200 (tools/installer-thea.sh)
 #   make send       envoie l'exemple à fa_link sur la THEA1200 (câble série) et le lance
 #   make dist       archive de la version pour la Release GitHub
-=======
-#   make run        lance l'exemple 00 dans FS-UAE (profil A1200)
->>>>>>> origin/main
 #   make clean      efface ce qui est produit
 
 VBCC ?= $(HOME)/amiga/vbcc
@@ -25,16 +21,11 @@ AS      = vasmm68k_mot
 ASFLAGS = -quiet -Fhunk -m68020 -nowarn=62
 LDLIBS  = -lamiga
 
-<<<<<<< HEAD
 MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text
-=======
-MODULES = fa_sys fa_mem fa_time fa_input
->>>>>>> origin/main
 ASMS    = fa_sys_asm fa_input_asm
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-<<<<<<< HEAD
 EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 03_sprites/sprites
@@ -46,13 +37,6 @@ build/fa_link: tools/amiga/fa_link.c | build/obj
 	$(CC) +aos68k -c99 -O2 -cpu=68000 -I$(NDK)/Include_H $< -o $@ -lamiga
 
 build/obj/%.o: src/%.c include/*.h src/fa_interne.h | build/obj
-=======
-EXEMPLES = 00_fondations/fondations
-
-all: $(LIB) $(EXEMPLES:%=build/%)
-
-build/obj/%.o: src/%.c include/*.h | build/obj
->>>>>>> origin/main
 	$(CC) $(CFLAGS) -c $< -o $@
 
 build/obj/%.o: asm/%.s | build/obj
@@ -69,7 +53,6 @@ build/%: examples/%.c $(LIB)
 build/obj lib:
 	mkdir -p $@
 
-<<<<<<< HEAD
 # Disquette de démarrage de fa_link pour la THEA1200 : sans Workbench, toute la chip est libre.
 LINK_ADF = build/fa_link.adf
 # serial.device n'est pas dans la ROM 3.1 : on le prend dans le système de TA THEA1200
@@ -112,14 +95,11 @@ cle-thea: link-adf serie-adf
 	@echo "Copié dans $(CLE)/Games : fa_link et fa_serie (.adf + .cfg). Éjecte la clé : umount \"$(CLE)\""
 
 
-=======
->>>>>>> origin/main
 ADF = build/fanouaga-exemples.adf
 adf: all
 	rm -f $(ADF)
 	xdftool $(ADF) create + format "FanouAGA" + boot install
 	xdftool $(ADF) makedir s
-<<<<<<< HEAD
 	printf '$(notdir $(EXEMPLE))\n' > build/startup-sequence
 	xdftool $(ADF) write build/startup-sequence s/startup-sequence
 	xdftool $(ADF) write build/00_fondations/fondations fondations
@@ -148,23 +128,12 @@ run-thea: all
 FA_PORT ?= /dev/ttyUSB0
 send: all
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier build/$(EXEMPLE)=RAM:fa/$(notdir $(EXEMPLE)) --lancer RAM:fa $(notdir $(EXEMPLE))
-=======
-	xdftool $(ADF) write examples/00_fondations/startup-sequence s/startup-sequence
-	xdftool $(ADF) write build/00_fondations/fondations fondations
-
-run: adf
-	cd examples/00_fondations && fs-uae fondations.fs-uae
->>>>>>> origin/main
 
 clean:
 	rm -rf dist
 	rm -rf build lib
 
-<<<<<<< HEAD
 .PHONY: all adf link-adf serie-adf cle-thea run run-thea send clean
-=======
-.PHONY: all adf run clean
->>>>>>> origin/main
 
 # Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
 VERSION := $(shell cat VERSION)

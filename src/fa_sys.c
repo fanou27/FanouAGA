@@ -5,11 +5,8 @@
 #include <stdio.h>
 #include <exec/execbase.h>
 #include <graphics/gfxbase.h>
-<<<<<<< HEAD
 #include <graphics/modeid.h>
 #include <intuition/screens.h>
-=======
->>>>>>> origin/main
 #include <proto/exec.h>
 #include <proto/graphics.h>
 #include <proto/intuition.h>
@@ -24,10 +21,7 @@ void (*volatile fa_vbl_cb)(void);
 extern void  fa_l3_handler(void);
 extern void  fa_l2_handler(void);
 extern ULONG fa_get_vbr(void);
-<<<<<<< HEAD
 extern int   fa__wb_ferme;                 /* fa_file.c */
-=======
->>>>>>> origin/main
 
 static int    pris;                          /* 1 entre fa_init() et fa_quit() */
 static int    aga, pal, detecte;
@@ -35,10 +29,7 @@ static struct View *ancienne_vue;
 static UWORD  anc_dmacon, anc_intena, anc_adkcon;
 static APTR  *vbr;                           /* table des vecteurs du 680x0 */
 static APTR   anc_niveau2, anc_niveau3;
-<<<<<<< HEAD
 static struct Screen *ecran_natif;          /* écran AGA ouvert pour quitter la carte RTG */
-=======
->>>>>>> origin/main
 
 #define VECT_NIVEAU2 (0x68 / 4)              /* interruption des ports (clavier, CIA-A) */
 #define VECT_NIVEAU3 (0x6C / 4)              /* interruption copper, trame, blitter     */
@@ -112,7 +103,6 @@ int fa_init(UWORD options)
     if (SysBase->AttnFlags & AFF_68010)
         vbr = (APTR *)Supervisor((ULONG (*)())fa_get_vbr);
 
-<<<<<<< HEAD
     /* 1. Si le Workbench est sur une carte graphique (RTG, comme la THEA1200), on
           ouvre d'abord un petit écran AGA natif devant tout : le système fait
           basculer lui-même la sortie vidéo vers le chipset. Sans RTG, c'est sans effet. */
@@ -128,9 +118,6 @@ int fa_init(UWORD options)
     }
 
     /* 2. Le système s'efface proprement : plus d'écran, le blitter est à nous. */
-=======
-    /* 1. Le système s'efface proprement : plus d'écran, le blitter est à nous. */
->>>>>>> origin/main
     ancienne_vue = GfxBase->ActiView;
     OwnBlitter();
     WaitBlit();
@@ -139,20 +126,12 @@ int fa_init(UWORD options)
     WaitTOF();
     Forbid();                                       /* plus de multitâche */
 
-<<<<<<< HEAD
     /* 3. On note l'état du matériel pour le rendre tel quel à la fin. */
-=======
-    /* 2. On note l'état du matériel pour le rendre tel quel à la fin. */
->>>>>>> origin/main
     anc_dmacon = FA_REG(FA_DMACONR);
     anc_intena = FA_REG(FA_INTENAR);
     anc_adkcon = FA_REG(FA_ADKCONR);
 
-<<<<<<< HEAD
     /* 4. Tout s'arrête : interruptions, puis DMA. (INTREQ est écrit deux fois :
-=======
-    /* 3. Tout s'arrête : interruptions, puis DMA. (INTREQ est écrit deux fois :
->>>>>>> origin/main
           sur 68020 et plus, la première écriture peut ne pas être prise à temps.) */
     FA_REG(FA_INTENA) = 0x7fff;
     FA_REG(FA_INTREQ) = 0x7fff;
@@ -160,28 +139,19 @@ int fa_init(UWORD options)
     attendre_blitter();
     FA_REG(FA_DMACON) = 0x7fff;
 
-<<<<<<< HEAD
     /* 5. Nos interruptions à la place de celles du système. */
-=======
-    /* 4. Nos interruptions à la place de celles du système. */
->>>>>>> origin/main
     anc_niveau2 = vbr[VECT_NIVEAU2];
     anc_niveau3 = vbr[VECT_NIVEAU3];
     vbr[VECT_NIVEAU2] = (APTR)fa_l2_handler;
     vbr[VECT_NIVEAU3] = (APTR)fa_l3_handler;
 
-<<<<<<< HEAD
     /* 6. Un affichage neutre : pas de plan de bits, couleur de fond noire,
-=======
-    /* 5. Un affichage neutre : pas de plan de bits, couleur de fond noire,
->>>>>>> origin/main
           lecture vidéo 16 bits (fa_screen passera en 64 bits). */
     FA_REG(FA_FMODE)   = 0;
     FA_REG(FA_BPLCON0) = 0x0200;                    /* 0 plan, couleur activée   */
     FA_REG(FA_BPLCON3) = 0x0c00;                    /* palette AGA, banque 0     */
     FA_REG(FA_BPLCON4) = 0x0011;                    /* valeurs par défaut de l'AGA */
     FA_REG(FA_COLOR00) = 0x000;
-<<<<<<< HEAD
     {   /* les 8 sprites désarmés : sans DMA, un sprite armé (le pointeur de la
            souris) resterait affiché en bandes verticales */
         UWORD n;
@@ -191,19 +161,13 @@ int fa_init(UWORD options)
             FA_REG(FA_SPR0CTL + 4 + n * 8) = 0;  /* SPRxDATB */
         }
     }
-=======
->>>>>>> origin/main
 
     fa_frames = 0;
     fa_key_flush();
     FA_REG(FA_INTENA) = FA_INT_SET | FA_INT_MASTER | FA_INT_VERTB | FA_INT_PORTS;
-<<<<<<< HEAD
     /* BLTPRI : le blitter passe avant le processeur sur le bus chip. Le processeur
        attend de toute façon la fin du blitter la plupart du temps. */
     FA_REG(FA_DMACON) = FA_DMA_SET | FA_DMA_MASTER | FA_DMA_BLITTER | FA_DMA_BLTPRI;
-=======
-    FA_REG(FA_DMACON) = FA_DMA_SET | FA_DMA_MASTER | FA_DMA_BLITTER;
->>>>>>> origin/main
     pris = 1;
     return 1;
 }
@@ -237,7 +201,6 @@ void fa_quit(void)
         WaitBlit();
         DisownBlitter();
         RethinkDisplay();
-<<<<<<< HEAD
         if (ecran_natif) {                          /* la carte RTG reprend la main */
             CloseScreen(ecran_natif);
             ecran_natif = NULL;
@@ -246,8 +209,6 @@ void fa_quit(void)
             OpenWorkBench();
             fa__wb_ferme = 0;
         }
-=======
->>>>>>> origin/main
         pris = 0;
     }
     fa_free_all();

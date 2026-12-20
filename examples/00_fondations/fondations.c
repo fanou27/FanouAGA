@@ -46,21 +46,14 @@ static int construire_copper(void)
 {
     UWORD *c;
     int i;
-<<<<<<< HEAD
     cop = (UWORD *)fa_alloc_chip((14 + LIGNES_BARRE * 4 + 4 + 2) * sizeof(UWORD));
-=======
-    cop = (UWORD *)fa_alloc_chip((12 + LIGNES_BARRE * 4 + 4 + 2) * sizeof(UWORD));
->>>>>>> origin/main
     if (!cop) return 0;
     c = cop;
     *c++ = FA_FMODE;   *c++ = 0x0000;
     *c++ = FA_BPLCON0; *c++ = 0x0200;
     *c++ = FA_BPLCON3; *c++ = 0x0c00;
-<<<<<<< HEAD
     *c++ = 0x1C07;     *c++ = 0xFFFE;          /* WAIT ligne $1C : laisse au processeur le temps
                                                   de mettre la liste à jour après la trame */
-=======
->>>>>>> origin/main
     *c++ = FA_COLOR00; fond_haut = c; *c++ = 0x000;
     *c++ = FA_BPLCON4; *c++ = 0x0011;
     *c++ = FA_BPLCON2; *c++ = 0x0000;

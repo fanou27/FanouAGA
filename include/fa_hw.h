@@ -41,10 +41,7 @@
 #define FA_BPL2MOD  0x10A
 #define FA_BPLCON4  0x10C
 #define FA_COLOR00  0x180
-<<<<<<< HEAD
 #define FA_SPR0CTL  0x142
-=======
->>>>>>> origin/main
 #define FA_DENISEID 0x07C
 #define FA_FMODE    0x1FC
 
