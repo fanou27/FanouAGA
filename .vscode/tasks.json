@@ -28,6 +28,7 @@
             "presentation": { "reveal": "always", "clear": true }
         },
         {
+<<<<<<< HEAD
             "label": "Amiga : lancer sur la copie de la THEA1200",
             "type": "shell",
             "command": "make run-thea",
@@ -36,6 +37,8 @@
             "presentation": { "reveal": "always", "clear": true }
         },
         {
+=======
+>>>>>>> origin/main
             "label": "Amiga : nettoyer",
             "type": "shell",
             "command": "make clean",

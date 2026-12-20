@@ -9,7 +9,11 @@ Premier jeu qui l'utilise : **Les Reliques de Ramsès II** (dépôt séparé `Re
 
 (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 
+<<<<<<< HEAD
 Version actuelle : **0.5.0** (étape 4, sprites, texte et panneau). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+=======
+Version actuelle : **0.1.0** (étape 0, les fondations). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+>>>>>>> origin/main
 
 ## Le principe
 
@@ -38,6 +42,7 @@ int main(void)
 | `fa_sys` | prise de contrôle, détection AGA/PAL, interruption de trame, copper, retour au système | 0.1.0 |
 | `fa_mem` | mémoire chip ou quelconque, alignée sur 8 octets, libérée d'un coup | 0.1.0 |
 | `fa_time` | compteur de trames, attente, position du faisceau | 0.1.0 |
+<<<<<<< HEAD
 | `fa_input` | clavier (interruption CIA-A), souris, joystick, manette CD32 | 0.3.0 |
 | `fa_screen`, `fa_palette`, `fa_copper` | écran AGA 8 plans entrelacés en lecture 64 bits, double tampon, palette 24 bits et fondus, listes copper | 0.2.0 |
 | `fa_image` | images FAIM produites par `tools/fa_conv.py` | 0.2.0 |
@@ -46,6 +51,14 @@ int main(void)
 | `fa_text` | polices bitmap proportionnelles (accents), `tools/fa_police.py` | 0.5.0 |
 | `fa_audio` | musique MOD (ptplayer) et bruitages | étape 5 |
 | `fa_file` | chargement des fichiers, mémoire chip libre, fermeture du Workbench | 0.2.0 |
+=======
+| `fa_input` | clavier (interruption CIA-A), souris ; manette CD32 à l'étape 2 | 0.1.0 (partiel) |
+| `fa_screen`, `fa_palette`, `fa_copper` | écran AGA 8 plans, palette 24 bits, listes copper | étape 1 |
+| `fa_blit` | BOB avec masque, restauration du fond | étape 2 |
+| `fa_sprite` | sprites AGA | étape 4 |
+| `fa_audio` | musique MOD (ptplayer) et bruitages | étape 5 |
+| `fa_file` | chargement des ressources | étape 1 |
+>>>>>>> origin/main
 
 ## Prérequis (tour Linux)
 
@@ -56,9 +69,13 @@ vbcc dans `~/amiga/vbcc`, le NDK 3.2 dans `~/amiga/NDK3.2`, amitools (`xdftool`)
 
 ```bash
 make            # lib/fanouaga.lib et les exemples dans build/
+<<<<<<< HEAD
 make run        # disquette des exemples et lancement du dernier exemple dans FS-UAE
 make run EXEMPLE=00_fondations/fondations   # un autre exemple
 make run-thea   # le même exemple dans la copie de TA THEA1200 (voir plus bas)
+=======
+make run        # disquette des exemples et lancement de l'exemple 00 dans FS-UAE
+>>>>>>> origin/main
 make dist       # dist/FanouAGA-X.Y.Z.zip et l'ADF des exemples, pour la Release GitHub
 make clean
 ```
@@ -70,6 +87,7 @@ le copper. Échap (ou le bouton gauche de la souris) rend la main : le Shell ou 
 intact, clavier compris. Sur la THEA1200 : copier `build/00_fondations/fondations` sur la clé et le lancer
 depuis le Shell en profil A1200.
 
+<<<<<<< HEAD
 ## Le profil THEA1200 (tester sans déplacer la clé USB)
 
 `tools/installer-thea.sh` reproduit la THEA1200 dans FS-UAE à partir de la sauvegarde de sa clé USB :
@@ -112,6 +130,8 @@ et sa config Amiberry (`serial_port=/dev/ttyACM0`) dans `Games/` de la clé : on
 Guide complet : `doc/Liaison_serie_THEA1200.pdf`.
 Essai sans matériel : `bash tools/essai-liaison.sh` puis `make send FA_PORT=/tmp/fa_pc`.
 
+=======
+>>>>>>> origin/main
 ## Utiliser la bibliothèque dans un jeu
 
 ```make
@@ -128,8 +148,12 @@ FanouAGA/
 ├── src/          modules en C
 ├── asm/          interruptions et routines rapides en assembleur
 ├── examples/     un exemple par étape (00_fondations…)
+<<<<<<< HEAD
 ├── tools/        fa_conv.py (PNG -> FAIM), installer-thea.sh, fa_send.py, essai-liaison.sh,
 │                 amiga/fa_link.c, fa_pont/ (Pico 2)
+=======
+├── tools/        convertisseurs PC (fa_conv, à l'étape 1)
+>>>>>>> origin/main
 ├── doc/          tutoriels en PDF
 └── publier-github.sh
 ```

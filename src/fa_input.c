@@ -25,6 +25,7 @@ void fa_key_flush(void)
 }
 
 int fa_mouse_left(void) { return !(FA_CIAA_PRA & 0x40); }
+<<<<<<< HEAD
 
 UWORD fa_joy_read(UWORD port)
 {
@@ -88,3 +89,5 @@ UWORD fa_pad_read(UWORD port)
     if (!(FA_REG(FA_POTINP) & donnee)) r |= FA_PAD_BLUE;
     return r;
 }
+=======
+>>>>>>> origin/main

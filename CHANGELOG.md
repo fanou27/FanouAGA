@@ -1,5 +1,6 @@
 # Historique de FanouAGA
 
+<<<<<<< HEAD
 ## 0.5.1 (20 décembre 2026) - liaison série validée sur la THEA1200
 
 - Liaison vérifiée sur la vraie machine (Pico 2 + CP2102) : la THEA1200 fixe le port USB à 115 200 bauds,
@@ -67,6 +68,8 @@
 - `make run EXEMPLE=…` choisit l'exemple lancé ; `make run-thea` attend 15 s que le Workbench soit chargé.
 - Testé dans FS-UAE (A1200, AROS) et sur la copie de la THEA1200 : cadre droit sur toute la hauteur.
 
+=======
+>>>>>>> origin/main
 ## 0.1.0 (20 décembre 2026) - étape 0 : les fondations
 
 - Arborescence, Makefile (bibliothèque `lib/fanouaga.lib`, exemples, disquette ADF, lancement FS-UAE), tâches VS Code.
@@ -76,9 +79,13 @@
 - `fa_time` : compteur de trames, attente de la trame, position du faisceau.
 - `fa_input` : clavier par l'interruption du CIA-A (touches enfoncées et appuis), bouton gauche de la souris.
 - Exemple 00 : fond qui change de teinte à chaque trame, barre copper, Échap rend la main.
+<<<<<<< HEAD
 - `fa_init()` ouvre d'abord un petit écran AGA natif quand le Workbench est sur une carte RTG (THEA1200) :
   le système bascule la sortie vidéo vers le chipset, et la rend à la carte RTG à `fa_quit()`.
 - Profil THEA1200 : `tools/installer-thea.sh` (ROM et Workbench de la clé USB dans FS-UAE, la tour en DEV:)
   et `make run-thea`, qui lance le programme tout seul au démarrage du Workbench.
 - Exemple 00 : WAIT en ligne $1C avant la couleur du fond (plus de trame de retard en haut de l'écran).
 - Testé dans FS-UAE 3.1.66 (A1200, ROM AROS) : 1 106 trames en 22 s, retour au Shell, clavier du système intact ; et sur la copie de la THEA1200 (Kickstart 3.1, Workbench RTG).
+=======
+- Testé dans FS-UAE 3.1.66 (A1200, ROM AROS) : 1 106 trames en 22 s, retour au Shell, clavier du système intact.
+>>>>>>> origin/main

@@ -25,6 +25,7 @@ UWORD fa_vpos(void)
     ULONG v = FA_REG32(FA_VPOSR);
     return (UWORD)((v >> 8) & 0x1ff);
 }
+<<<<<<< HEAD
 
 ULONG fa_lines_since(ULONG depuis)
 {
@@ -32,3 +33,5 @@ ULONG fa_lines_since(ULONG depuis)
     do { f = fa_frames; v = fa_vpos(); } while (f != fa_frames);   /* lecture cohérente */
     return (f - depuis) * 313 + v;
 }
+=======
+>>>>>>> origin/main
