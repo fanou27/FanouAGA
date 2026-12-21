@@ -27,7 +27,7 @@ ASMS    = fa_sys_asm fa_input_asm ptplayer
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
@@ -122,6 +122,28 @@ adf: all
 	xdftool $(ADF) write build/04_son/son son
 	for f in $(DONNEES); do xdftool $(ADF) write $$f $$(basename $$f); done
 	xdftool $(ADF) write build/fa_link fa_link
+
+# Exemple 05 « Fanou Say Hello Amiga », prêt pour le carrousel de la THEA1200 :
+#   make send-hello   l'archive (quelques Ko) dans Games/ par le câble, fa_link lancé
+#   make hello-adf    la même chose en disquette amorçable (880 Ko, environ 6 min par le câble)
+# L'archive contient S/startup-sequence : la THEA la monte comme disque et la démarre.
+HELLO_LHA = dist/FanouHello.lha
+HELLO_ADF = dist/FanouHello.adf
+hello-lha: build/05_hello/hello
+	rm -rf build/hello && mkdir -p build/hello/FanouHello build/hello/S dist
+	cp build/05_hello/hello data/police.faf build/hello/FanouHello/
+	printf 'cd FanouHello\nhello\n' > build/hello/S/startup-sequence
+	python3 tools/lha.py $(HELLO_LHA) build/hello/FanouHello build/hello/S
+	@lha t $(HELLO_LHA) >/dev/null && echo "Archive relue par lha : intacte."
+hello-adf: build/05_hello/hello
+	mkdir -p dist && rm -f $(HELLO_ADF)
+	xdftool $(HELLO_ADF) create + format "FanouHello" + boot install + makedir s
+	printf 'hello\n' > build/hello-startup
+	xdftool $(HELLO_ADF) write build/hello-startup s/startup-sequence + write build/05_hello/hello hello + write data/police.faf police.faf
+send-hello: hello-lha
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(HELLO_LHA)=GAMES:FanouHello.lha
+send-hello-adf: hello-adf
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(HELLO_ADF)=GAMES:FanouHello.adf
 
 run: adf
 	fs-uae exemples.fs-uae
