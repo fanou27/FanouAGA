@@ -87,17 +87,21 @@ serie-adf: build/fa_serie build/serial.device
 # THEA1200 (branchée sur la tour). Le .cfg porte le même nom que la disquette :
 # c'est lui qui relie le port série de l'Amiga à la Pico (serial_port=/dev/ttyACM0).
 CLE ?= $(patsubst %/thea1200_system.uae,%,$(firstword $(wildcard /media/$(USER)/*/thea1200_system.uae)))
+# La disquette mise dans DF1: quand fa_link est lancé depuis le carrousel (make cle-thea DF1_THEA=...)
+DF1_THEA ?= ReliquesRamses.adf
 cle-thea: link-adf serie-adf
 	@test -n "$(CLE)" -a -f "$(CLE)/thea1200_system.uae" || { echo "Clé THEA1200 introuvable : branche-la, ou make cle-thea CLE=/media/..."; exit 1; }
 	mkdir -p "$(CLE)/Games"
 	cp $(LINK_ADF) "$(CLE)/Games/fa_link.adf"
 	cp tools/thea-serie.cfg "$(CLE)/Games/fa_link.cfg"
+	@# la clé vue par la THEA1200 : /tmp/mnt/usb0 (README de Potion1, M. Olejnik) ;
+	@# DF1: = Games/$(DF1_THEA), GAMES: = le dossier Games/ (lecture et écriture)
+	printf 'nr_floppies=2\nfloppy1=/tmp/mnt/usb0/Games/$(DF1_THEA)\nfloppy1type=0\nfilesystem2=rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf0=dir,rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\n' >> "$(CLE)/Games/fa_link.cfg"
 	cp build/fa_serie.adf "$(CLE)/Games/fa_serie.adf"
 	cp tools/thea-serie.cfg "$(CLE)/Games/fa_serie.cfg"
 	@xdftool "$(CLE)/Games/fa_link.adf" read fa_link build/verif-fa_link >/dev/null
 	@echo "Sur la clé : $$(grep -a -o 'fa_link 1\.[0-9]*' build/verif-fa_link | head -1)"
-	@echo "Chemins vus par la THEA1200 (pour floppy1= dans Games/fa_link.cfg) :"
-	@grep -a -i -E "^(hardfile|filesystem|floppy|uaehf)" "$(CLE)/thea1200_system.uae" | head -5 || true
+	@echo "fa_link.cfg : DF1: = Games/$(DF1_THEA), GAMES: = Games/"
 	@# éjection propre : n'écrit que ce qui reste pour la clé (pas de sync général)
 	@gio mount -u "$(CLE)" 2>/dev/null || udisksctl unmount -p "$$(findmnt -n -o SOURCE --target "$(CLE)" | sed 's#/dev/##;s#^#block_devices/#')" >/dev/null 2>&1 \
 		&& echo "Clé éjectée : tu peux la retirer." \
@@ -156,7 +160,13 @@ ADF_ENVOI ?= $(ADF)
 send-adf:
 	python3 tools/fa_send.py --port $(FA_PORT) --adf $(ADF_ENVOI) --unite $(FA_UNITE)
 
-.PHONY: send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean
+# Déposer un fichier dans Games/ de la clé, par le disque GAMES: de fa_link.cfg :
+#   make send-games FICHIER=dist/MonJeu.lha
+send-games:
+	@test -n "$(FICHIER)" || { echo "make send-games FICHIER=chemin/du/fichier"; exit 1; }
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(FICHIER)=GAMES:$(notdir $(FICHIER))
+
+.PHONY: send-games send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean
 
 # Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
 VERSION := $(shell cat VERSION)

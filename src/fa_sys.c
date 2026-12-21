@@ -11,6 +11,7 @@
 #include <proto/graphics.h>
 #include <proto/intuition.h>
 #include "fanouaga.h"
+#include "fa_interne.h"
 
 struct GfxBase       *GfxBase;
 struct IntuitionBase *IntuitionBase;
@@ -215,6 +216,8 @@ void fa_quit(void)
         }
         pris = 0;
     }
+    fa__spr_oublier();                              /* 0.8.0 : on peut rappeler fa_init() */
+    fa__screen_oublier();
     fa_free_all();
     fermer_bibliotheques();
     detecte = 0;

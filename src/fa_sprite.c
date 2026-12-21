@@ -17,6 +17,14 @@
 static fa_sprpair *paires[4];
 static UWORD *vide;                  /* sprite vide pour les numéros inutilisés */
 
+/* 0.8.0 : fa_quit() libère toute la mémoire : on oublie les sprites (fa_init peut être rappelé) */
+void fa__spr_oublier(void)
+{
+    int k;
+    vide = NULL;
+    for (k = 0; k < 4; k++) paires[k] = NULL;
+}
+
 UWORD *fa__spr_vide(void)
 {
     if (!vide) vide = (UWORD *)fa_alloc_chip(16 * 2);

@@ -1,5 +1,18 @@
 # Historique de FanouAGA
 
+## 0.8.0 (20 décembre 2026) - pour la version 1.0 des Reliques
+
+- `fa_quit()` puis `fa_init()` à nouveau : les sprites et l'écran oublient la mémoire que `fa_quit()`
+  vient de rendre (`fa__spr_oublier`, `fa__screen_oublier`). Un jeu peut rendre la main au système,
+  charger d'autres fichiers (un autre niveau, un autre tombeau) et reprendre la machine.
+- **La clé USB vue par la THEA1200 : `/tmp/mnt/usb0`** (README de Potion1, de Miłosław Olejnik). `make cle-thea`
+  ajoute à `Games/fa_link.cfg` le lecteur DF1: (`Games/ReliquesRamses.adf`, autre fichier : `DF1_THEA=`) et le
+  disque `GAMES:` (le dossier Games/, en lecture et écriture). Vérifié sur la THEA : DF1: inscriptible, et
+  un fichier envoyé dans `GAMES:` arrive dans Games/ de la clé. Le menu de la THEA ne montre que DF0:.
+- `make send-games FICHIER=...` : dépose un fichier dans Games/ par le câble.
+- `tools/fa_police.py --seuil` : « : » et « ; » refaits à partir du point (à 8 pixels, le dessin lissé
+  en faisait une barre).
+
 ## 0.7.1 (20 décembre 2026) - fa_link 1.4 : écrire une disquette par le câble série
 
 - `fa_link` 1.4 sait écrire une image .adf dans un lecteur DF0: à DF3: (trackdisk.device, pistes

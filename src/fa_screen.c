@@ -137,6 +137,16 @@ void fa_screen_swap(void)
     fa_wait_vbl();
 }
 
+/* 0.8.0 : après fa_quit() (mémoire libérée), l'écran est à rouvrir */
+void fa__screen_oublier(void)
+{
+    ouvert = 0;
+    devant = 0;
+    liste[0] = liste[1] = NULL;
+    commune = NULL;
+    ptr_spr = val_bplcon4 = NULL;
+}
+
 fa_bitmap *fa_bitmap_alloc(void)
 {
     fa_bitmap *b = (fa_bitmap *)fa_alloc(sizeof(fa_bitmap));

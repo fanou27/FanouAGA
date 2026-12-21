@@ -52,6 +52,16 @@ def main():
             img = Image.new("L", (24, haut), 0)
             ImageDraw.Draw(img).text((0, 0), ch, font=police, fill=255)
             img = img.point(lambda v: 1 if v >= a.seuil else 0, "1")
+            if ch in ":;":                       # à cette taille, « : » devient une barre :
+                import numpy as np               # on le refait avec le point, et sa copie 3 lignes plus haut
+                base = Image.new("L", (24, haut), 0)
+                ImageDraw.Draw(base).text((0, 0), "." if ch == ":" else ",", font=police, fill=255)
+                b = np.array(base) >= a.seuil
+                ImageDraw.Draw(base2 := Image.new("L", (24, haut), 0)).text((0, 0), ".", font=police, fill=255)
+                p_ = np.array(base2) >= a.seuil
+                haut_point = np.zeros_like(p_)
+                haut_point[:-4] = p_[4:]
+                img = Image.fromarray(np.logical_or(b, haut_point))
         else:
             img = Image.new("1", (24, haut), 0)
             d = ImageDraw.Draw(img)
