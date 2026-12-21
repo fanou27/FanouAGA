@@ -125,7 +125,7 @@ adf: all
 
 # Exemple 05 « Fanou Say Hello Amiga », prêt pour le carrousel de la THEA1200 :
 #   make send-hello   l'archive (quelques Ko) dans Games/ par le câble, fa_link lancé
-#   make hello-adf    la même chose en disquette amorçable (880 Ko, environ 6 min par le câble)
+#   make hello-adf    la même chose en disquette amorçable (880 Ko, environ 2 min par le câble avec fa_link 1.5)
 # L'archive contient S/startup-sequence : la THEA la monte comme disque et la démarre.
 HELLO_LHA = dist/FanouHello.lha
 HELLO_ADF = dist/FanouHello.adf
@@ -144,6 +144,16 @@ send-hello: hello-lha
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(HELLO_LHA)=GAMES:FanouHello.lha
 send-hello-adf: hello-adf
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(HELLO_ADF)=GAMES:FanouHello.adf
+
+# Mesure du débit du câble : 60 Ko aléatoires envoyés dans RAM:, pour plusieurs tailles de trame.
+#   make bench                    (fa_link lancé sur la THEA1200)
+#   make bench BLOCS="128 192"    (tailles à essayer)
+BLOCS ?= 128 192 256
+bench:
+	@mkdir -p build && head -c 60000 /dev/urandom > build/bench.bin
+	@for b in $(BLOCS); do head -c 60000 /dev/urandom > build/bench.bin; printf "trames de %4s octets :" $$b; \
+	  FA_BLOC=$$b python3 tools/fa_send.py --port $(FA_PORT) --fichier build/bench.bin=RAM:bench.bin 2>&1 \
+	  | tr '\r' '\n' | grep -E "octets en|fa_send :" | sed 's/.*octets en/ /' | tail -1; done
 
 run: adf
 	fs-uae exemples.fs-uae

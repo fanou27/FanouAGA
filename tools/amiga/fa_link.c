@@ -29,18 +29,20 @@
 #include <exec/io.h>
 #include <devices/serial.h>
 #include <devices/trackdisk.h>
+#include <devices/timer.h>
 #include <dos/dos.h>
 #include <dos/dostags.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define VERSION "fa_link 1.4 (FanouAGA)"
+#define VERSION "fa_link 1.5 (FanouAGA)"
 #define MAX_DONNEES 1100
 
-static struct MsgPort *port;
-static struct IOExtSer *ior, *iow;
-static int ouvert;
-static UBYTE lu[1024];
+static struct MsgPort *port, *tport;
+static struct IOExtSer *ior, *iow, *ira;        /* ira : lecture d'un octet en attente */
+static struct timerequest *tio;
+static int ouvert, touvert;
+static UBYTE lu[4096];
 static LONG nlu, poslu;
 static UBYTE trame[MAX_DONNEES + 8];
 static UBYTE sortie[2 * (MAX_DONNEES + 8) + 2];
@@ -90,7 +92,11 @@ static ULONG crc32_fichier(const char *nom, int *existe)
 static void fermer(void)
 {
     if (fichier) { Close(fichier); fichier = 0; }
+    if (touvert) CloseDevice((struct IORequest *)tio);
+    if (tio) DeleteIORequest((struct IORequest *)tio);
+    if (tport) DeleteMsgPort(tport);
     if (ouvert) CloseDevice((struct IORequest *)ior);
+    if (ira) DeleteIORequest((struct IORequest *)ira);
     if (iow) DeleteIORequest((struct IORequest *)iow);
     if (ior) DeleteIORequest((struct IORequest *)ior);
     if (port) DeleteMsgPort(port);
@@ -114,40 +120,71 @@ static int ouvrir(LONG unite, ULONG vitesse)
     ior->io_RBufLen = 16384;
     ior->io_ReadLen = ior->io_WriteLen = 8;
     ior->io_StopBits = 1;
-    ior->io_SerFlags = SERF_XDISABLED;          /* 0x11/0x13 seraient avalés par serial.device */
+    ior->io_SerFlags = SERF_XDISABLED | SERF_EOFMODE;  /* 0x11/0x13 seraient avalés par serial.device */
+    ior->io_TermArray.TermArray0 = 0x7E7E7E7EUL;       /* 1.5 : une lecture se termine sur $7E, */
+    ior->io_TermArray.TermArray1 = 0x7E7E7E7EUL;       /* la fin de trame envoyée par fa_send 1.5 */
     if (DoIO((struct IORequest *)ior)) {
         printf("fa_link : reglage du port refuse (%ld bauds)\n", (long)vitesse);
         return 0;
     }
     *iow = *ior;                                /* même appareil, même unité */
     iow->IOSer.io_Message.mn_ReplyPort = port;
+    iow->io_SerFlags &= ~SERF_EOFMODE;          /* en EOFMODE, une écriture s'arrêterait au premier $7E */
+    ira = (struct IOExtSer *)CreateIORequest(port, sizeof(struct IOExtSer));
+    if (!ira) return 0;
+    *ira = *ior;
+    ira->IOSer.io_Message.mn_ReplyPort = port;
+    /* 1.5 : timer.device pour les délais, au lieu de Delay(1) (1/50 s perdu à chaque trame) */
+    tport = CreateMsgPort();
+    tio = tport ? (struct timerequest *)CreateIORequest(tport, sizeof(struct timerequest)) : 0;
+    if (!tio || OpenDevice((STRPTR)TIMERNAME, UNIT_VBLANK, (struct IORequest *)tio, 0)) {
+        printf("fa_link : timer.device indisponible\n");
+        return 0;
+    }
+    touvert = 1;
     return 1;
 }
 
 /* Un octet : -1 si rien ne vient avant « attente » cinquantièmes de seconde
-   (0 = attendre sans fin), -2 si Ctrl-C. */
+   (0 = attendre sans fin), -2 si Ctrl-C.
+   1.5 : une seule lecture par trame. serial.device remplit « lu » jusqu'au $7E qui termine
+   chaque trame de fa_send 1.5 (SERF_EOFMODE) et ne réveille fa_link qu'à ce moment-là : la tour
+   attend alors notre réponse et la ligne est muette. (Une lecture d'un octet, terminée à chaque
+   octet, faisait perdre des octets sur la THEA1200 : ils arrivent sans pause.) */
 static int octet(ULONG attente)
 {
-    ULONG ecoule = 0;
+    ULONG sig, sport, stemps = 0;
+    int casse = 0;
     if (poslu < nlu) return lu[poslu++];
-    for (;;) {
-        if (SetSignal(0, 0) & SIGBREAKF_CTRL_C) { SetSignal(0, SIGBREAKF_CTRL_C); return -2; }
-        ior->IOSer.io_Command = SDCMD_QUERY;
-        DoIO((struct IORequest *)ior);
-        if (ior->IOSer.io_Actual > 0) {
-            ULONG n = ior->IOSer.io_Actual;
-            if (n > sizeof lu) n = sizeof lu;
-            ior->IOSer.io_Command = CMD_READ;
-            ior->IOSer.io_Data = lu;
-            ior->IOSer.io_Length = n;
-            DoIO((struct IORequest *)ior);
-            nlu = (LONG)ior->IOSer.io_Actual;
-            poslu = 0;
-            if (nlu > 0) return lu[poslu++];
-        }
-        Delay(1);
-        if (attente && ++ecoule > attente) return -1;
+    ira->IOSer.io_Command = CMD_READ;
+    ira->IOSer.io_Data = lu;
+    ira->IOSer.io_Length = sizeof lu;
+    SendIO((struct IORequest *)ira);
+    sport = 1UL << port->mp_SigBit;
+    if (attente) {
+        tio->tr_node.io_Command = TR_ADDREQUEST;
+        tio->tr_time.tv_secs = attente / 50;
+        tio->tr_time.tv_micro = (attente % 50) * 20000;
+        SendIO((struct IORequest *)tio);
+        stemps = 1UL << tport->mp_SigBit;
     }
+    for (;;) {
+        if (CheckIO((struct IORequest *)ira)) break;            /* trame (ou tampon) reçue */
+        if (attente && CheckIO((struct IORequest *)tio)) break;  /* délai écoulé */
+        sig = Wait(sport | stemps | SIGBREAKF_CTRL_C);
+        if (sig & SIGBREAKF_CTRL_C) { casse = 1; break; }
+    }
+    if (!CheckIO((struct IORequest *)ira)) AbortIO((struct IORequest *)ira);
+    WaitIO((struct IORequest *)ira);            /* un seul WaitIO par requête */
+    if (attente) {
+        if (!CheckIO((struct IORequest *)tio)) AbortIO((struct IORequest *)tio);
+        WaitIO((struct IORequest *)tio);
+    }
+    nlu = (LONG)ira->IOSer.io_Actual;           /* même interrompue, la lecture garde ses octets */
+    poslu = 0;
+    if (casse) return -2;
+    if (nlu > 0) return lu[poslu++];
+    return -1;
 }
 
 static void envoyer(UBYTE type, const void *donnees, UWORD n)
@@ -180,12 +217,15 @@ static int recevoir(void)
 {
     int c, esc = 0;
     UWORD n = 0, total = 0, attendus = 5;
-    do { c = octet(0); if (c == -2) return -2; } while (c != 0x7E);
     for (;;) {
-        c = octet(100);                         /* 2 s sans rien au milieu d'une trame */
+        c = octet(n ? 100 : 0);                 /* 2 s sans rien au milieu d'une trame */
         if (c == -2) return -2;
         if (c < 0) { printf("trame %c incomplete : %u/%u octets\n", n ? trame[0] : '?', (unsigned)n, (unsigned)attendus); return -1; }
-        if (c == 0x7E) { n = 0; esc = 0; attendus = 5; continue; }   /* nouvelle trame */
+        if (c == 0x7E) {                        /* début (fa_send 1.4) ou fin (1.5) de trame */
+            if (n == 0) continue;
+            printf("trame %c incomplete : %u/%u octets\n", trame[0], (unsigned)n, (unsigned)attendus);
+            return -1;
+        }
         if (c == 0x7D) { esc = 1; continue; }
         if (esc) { c ^= 0x20; esc = 0; }
         if (n >= sizeof trame) return -1;
@@ -195,7 +235,7 @@ static int recevoir(void)
             if (total > MAX_DONNEES) return -1;
             attendus = (UWORD)(total + 5);
         }
-        if (n == attendus) break;
+        if (n == attendus) break;               /* le $7E final, s'il vient, sera ignoré */
     }
     if (crc16(trame, (ULONG)total + 3) != (UWORD)((trame[total + 3] << 8) | trame[total + 4])) {
         printf("trame %c abimee (CRC), %u octets\n", trame[0], (unsigned)n);

@@ -33,7 +33,7 @@ try:
 except ImportError:
     sys.exit("fa_send : il faut pyserial (sudo apt install python3-serial)")
 
-BLOC = int(os.environ.get("FA_BLOC", "128"))   # octets de données par trame D
+BLOC = int(os.environ.get("FA_BLOC", "1024"))  # octets de données par trame D et P (1.5 : mesuré sur la THEA1200)
 # Octets jamais envoyés bruts : tous les octets de contrôle (le port série Linux de la THEA1200
 # peut changer CR/LF, avaler XON/XOFF...), $7D/$7E (cadrage), $7F et $FF.
 SPECIAUX = frozenset(list(range(0x20)) + [0x7D, 0x7E, 0x7F, 0xFF])
@@ -49,21 +49,25 @@ def crc16(data):
     return c
 
 
-def emballer(type_, donnees=b""):
+def emballer(type_, donnees=b"", debut=True):
+    """Trame : [$7E] corps échappé $7E. Le $7E final (fa_link 1.5) termine la lecture côté Amiga ;
+    le $7E de début n'est envoyé qu'à fa_link 1.4 (et pour H, avant de connaître la version)."""
     brut = bytes([ord(type_)]) + struct.pack(">H", len(donnees)) + donnees
     brut += struct.pack(">H", crc16(brut))
-    sortie = bytearray([0x7E])
+    sortie = bytearray([0x7E] if debut else [])
     for o in brut:
         if o in SPECIAUX:
             sortie += bytes([0x7D, o ^ 0x20])
         else:
             sortie.append(o)
+    sortie.append(0x7E)
     return bytes(sortie)
 
 
 class Lien:
     def __init__(self, port, vitesse, tranche=0, pause=0.0):
         self.tranche, self.pause = tranche, pause
+        self.debut = True      # fa_link >= 1.5 : plus de $7E en tête (voir emballer)
         # pas de XON/XOFF : chaque trame attend son accusé, l'Amiga n'est jamais débordé
         self.s = serial.Serial(port, vitesse, timeout=0.2, xonxoff=False)
         self.s.reset_input_buffer()
@@ -113,7 +117,7 @@ class Lien:
         attente = attente or float(os.environ.get("FA_ATTENTE", "1.0"))
         essais = essais or int(os.environ.get("FA_ESSAIS", "10"))
         for _ in range(essais):
-            self.ecrire(emballer(type_, donnees))
+            self.ecrire(emballer(type_, donnees, self.debut))
             r = self.lire_trame(attente)
             if r is None or r[0] == "?" or (r[0] == "n" and r[1] == b"trame"):
                 continue
@@ -214,6 +218,10 @@ def main():
     lien.bloc = a.bloc
     t, version = lien.echange("H")
     print(f"Connecté à {version.decode('latin-1')} sur {a.port}")
+    import re
+    m = re.search(rb"fa_link (\d+)\.(\d+)", version)
+    if m and (int(m.group(1)), int(m.group(2))) >= (1, 5):
+        lien.debut = False     # trames terminées par $7E seulement : une lecture par trame sur l'Amiga
     for f in a.fichier:
         local, amiga = f.split("=", 1)
         envoyer_fichier(lien, local, amiga)

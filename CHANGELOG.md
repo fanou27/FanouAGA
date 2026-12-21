@@ -1,5 +1,27 @@
 # Historique de FanouAGA
 
+## 0.8.1 (21 décembre 2026) - fa_link 1.5, plus réactif
+
+- **fa_link 1.5** : une seule lecture par trame. `fa_send` termine chaque trame par `$7E` et fa_link lit en
+  `SERF_EOFMODE` (lecture terminée par `$7E`) : `serial.device` remplit le tampon et ne réveille fa_link
+  qu'à la fin de la trame, quand la tour attend la réponse et que la ligne est muette. Plus de `Delay(1)`
+  (1/50 s perdu à chaque trame) ; les délais passent par `timer.device`. Les écritures n'ont pas l'EOFMODE
+  (elles s'arrêteraient au premier `$7E`). Un premier essai, une lecture par octet, perdait des octets sur
+  la THEA1200 (« trame D incomplete : 241/261 ») : réveiller fa_link à chaque octet pendant que les autres
+  arrivent sans pause fait déborder la réception.
+- `fa_send` reconnaît fa_link 1.5 dans la réponse à H et n'envoie plus le `$7E` de tête ; avec fa_link 1.4
+  il garde les deux (vérifié). Disquette de 29 pistes écrite et vérifiée dans FS-UAE.
+- Sur la THEA1200, le fil est déjà à 115 200 bauds (Amiberry en `serial_direct` vers la Pico) : le réglage
+  `VITESSE` de fa_link n'y change rien. Le noyau de la THEA ne reconnaît que les ponts USB-série CDC-ACM
+  (la Pico) et FTDI : un adaptateur CP2102 ou CH340 branché sur la THEA ne serait pas vu.
+- **Mesuré sur la THEA1200** (`make bench`, 60 Ko aléatoires dans RAM:) : 128 octets par trame 4,5 Ko/s
+  (2,6 avec la 1.4), 256 : 6,0 (2,1 avec la 1.4), 512 : 7,4, 1024 : **8,3 Ko/s**, plus de 3 fois la 1.4.
+  `fa_send` envoie désormais des trames de 1 024 octets (`FA_BLOC`) : paquet WHDLoad de Ramsès (1,4 Mo)
+  en 3 min environ, disquette pleine en 2 min. Le câble plafonne vers 11 Ko/s (115 200 bauds, échappement).
+- `make bench` (`BLOCS="128 192 256"` par défaut) : un fichier aléatoire neuf pour chaque taille, sinon fa_send
+  le trouve « déjà à jour » et ne l'envoie pas.
+- Exemple 05 « Fanou Say Hello Amiga » (`make send-hello`, `make send-hello-adf`) et `doc/THEA1200_mini-guide.pdf`.
+
 ## 0.8.0 (20 décembre 2026) - pour la version 1.0 des Reliques
 
 - `fa_quit()` puis `fa_init()` à nouveau : les sprites et l'écran oublient la mémoire que `fa_quit()`
