@@ -1,0 +1,7 @@
+titre=Les bobs
+court=Exemple : bobs
+ligne=FanouAGA, n° 2 :
+ligne=des objets dessinés
+ligne=par le blitter.
+lancer=bobs
+ordre=31

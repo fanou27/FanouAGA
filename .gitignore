@@ -4,3 +4,4 @@ dist/
 *.o
 *.uaem
 __pycache__/
+examples/06_terrier/local/

@@ -1,0 +1,41 @@
+Le Terrier - les trouvailles du coyote
+======================================
+Un petit lanceur en AGA 256 couleurs, écrit avec FanouAGA : le coyote de Fanou sous la
+lune à gauche, la liste des programmes, leur aperçu et leur description à droite.
+Il est livré dans une image disque dur (dist/Terrier.hdf) que le carrousel de la
+THEA1200 démarre directement.
+
+  make terrier-hdf                      fabrique dist/Terrier.hdf (10 Mo)
+  make terrier-hdf TERRIER_TAILLE=200M  plus grand, pour y mettre des jeux
+  make cle-terrier CLE=/media/fanou/A1200   le copie dans Games/ de la clé (conseillé)
+  make send-terrier                     par le câble (10 Mo : une bonne demi-heure)
+
+Commandes : haut / bas (manette ou flèches), Tir / Entrée / Espace pour lancer,
+Échap pour quitter. À la fin du programme lancé, on revient dans le Terrier.
+
+Ajouter un programme
+--------------------
+Un dossier par programme, avec :
+  terrier.txt   titre=Nom affiché au-dessus de la description (146 pixels au plus)
+                court=Nom dans la liste (124 pixels, facultatif)
+                ligne=Une ligne de description (4 au plus, ~20 caractères)
+                lancer=commande AmigaDOS, lancée DANS ce dossier
+                ordre=10 (place dans la liste, facultatif)
+  vignette.png  144 x 80, convertie en 128 couleurs (facultative)
+  le programme et ses fichiers, sous-dossiers compris.
+
+Nos programmes (publiés) sont dans entrees/. Les tiens, et tout ce qui ne doit pas aller
+sur GitHub, vont dans local/ (ignoré par git), recopié tel quel à la racine de l'image :
+  local/Jeux/MonJeu/terrier.txt, vignette.png, ...
+  local/C/WHDLoad                   WHDLoad (www.whdload.de), pour les jeux installés
+  local/Devs/Kickstarts/...         les Kickstarts que WHDLoad demande (ceux de ta THEA)
+
+Jeu installé avec WHDLoad (y compris un jeu sur plusieurs disquettes, une fois installé
+depuis tes disquettes avec son kit « ...Install ») :
+  local/Jeux/PinballFantasies/      le dossier installé, avec le .slave
+  terrier.txt :  titre=Pinball Fantasies
+                 lancer=WHDLoad PinballFantasies.slave PRELOAD
+
+Ce que Le Terrier ne sait pas faire : lancer une image .adf brute (un programme Amiga ne
+peut pas changer la disquette de l'émulateur). Pour les .adf et .m3u, le carrousel de la
+THEA les lance très bien.

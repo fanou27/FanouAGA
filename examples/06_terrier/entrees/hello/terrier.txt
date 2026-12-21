@@ -1,0 +1,8 @@
+titre=Fanou Say Hello
+court=Hello Amiga
+ligne=Le petit test envoyé
+ligne=du PC par le câble :
+ligne=coyote et ciel de
+ligne=192 couleurs.
+lancer=hello
+ordre=20

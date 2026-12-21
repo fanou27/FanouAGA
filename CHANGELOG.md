@@ -1,5 +1,17 @@
 # Historique de FanouAGA
 
+## 0.9.0 (21 décembre 2026) - Le Terrier
+
+- **Le Terrier** (`examples/06_terrier`) : un lanceur AGA 256 couleurs. Le coyote de Fanou (pixel art)
+  sous la lune du désert à gauche ; à droite la liste, l'aperçu (vignette 144 x 80 en 128 couleurs,
+  couleurs 128 à 255, palette changée à chaque choix) et la description. Manette ou clavier ; avant de
+  lancer, `fa_quit()` rend tout l'Amiga, puis le menu se rouvre au même endroit (`fa_init()` rappelable).
+- Un programme = un dossier `Jeux/<nom>/` avec `terrier.txt` (titre, court, 4 lignes, lancer, ordre)
+  et sa vignette. Livrés : Ramsès (si `../ReliquesRamsesAGA` est compilé), FanouHello, les exemples 1 à 4.
+  `local/` (jamais publié) est recopié à la racine : ses jeux, WHDLoad, ses Kickstarts.
+- `make terrier-hdf` (`dist/Terrier.hdf`, 10 Mo, `TERRIER_TAILLE=`), `make cle-terrier`, `make send-terrier`.
+  Essayé dans FS-UAE avec le Kickstart 3.0 : menu, navigation, Ramsès et FanouHello lancés puis retour.
+
 ## 0.8.1 (21 décembre 2026) - fa_link 1.5, plus réactif
 
 - **fa_link 1.5** : une seule lecture par trame. `fa_send` termine chaque trame par `$7E` et fa_link lit en

@@ -27,7 +27,7 @@ ASMS    = fa_sys_asm fa_input_asm ptplayer
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
@@ -154,6 +154,24 @@ bench:
 	@for b in $(BLOCS); do head -c 60000 /dev/urandom > build/bench.bin; printf "trames de %4s octets :" $$b; \
 	  FA_BLOC=$$b python3 tools/fa_send.py --port $(FA_PORT) --fichier build/bench.bin=RAM:bench.bin 2>&1 \
 	  | tr '\r' '\n' | grep -E "octets en|fa_send :" | sed 's/.*octets en/ /' | tail -1; done
+
+# Le Terrier : un lanceur AGA (le coyote de Fanou sous la lune) et nos programmes, dans une image
+# disque dur pour le carrousel de la THEA1200. Ramsès est pris dans $(RAMSES) s'il est compilé.
+#   make terrier-hdf      dist/Terrier.hdf (environ 10 Mo)
+#   make cle-terrier CLE=/media/...   copie dans Games/ de la clé
+RAMSES ?= ../ReliquesRamsesAGA
+TERRIER_HDF = dist/Terrier.hdf
+TERRIER_TAILLE ?= 10M
+terrier-hdf: all
+	@if [ -d "$(RAMSES)" ] && [ ! -x "$(RAMSES)/build/ramses" ]; then $(MAKE) -C $(RAMSES) build/ramses; fi
+	sh examples/06_terrier/fabriquer.sh $(TERRIER_HDF) $(RAMSES) $(TERRIER_TAILLE)
+cle-terrier: terrier-hdf
+	@test -n "$(CLE)" -a -d "$(CLE)/Games" || { echo "Clé THEA1200 introuvable : make cle-terrier CLE=/media/..."; exit 1; }
+	cp $(TERRIER_HDF) "$(CLE)/Games/"
+	@if command -v gio >/dev/null; then gio mount -u "$(CLE)" 2>/dev/null || true; fi
+	@echo "Games/Terrier.hdf en place ; clé démontée."
+send-terrier: terrier-hdf
+	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(TERRIER_HDF)=GAMES:Terrier.hdf
 
 run: adf
 	fs-uae exemples.fs-uae

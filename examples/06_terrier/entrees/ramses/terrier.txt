@@ -1,0 +1,8 @@
+titre=Reliques de Ramsès II
+court=Ramsès II
+ligne=Aventure en AGA :
+ligne=15 tombeaux, des
+ligne=scorpions, des cobras
+ligne=et des reliques.
+lancer=ramses
+ordre=10

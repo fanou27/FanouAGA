@@ -143,3 +143,10 @@ FanouAGA/
 
 Le script crée au besoin le dépôt **public** `fanou27/FanouAGA`, pousse `main` et les tags, puis fait la
 Release de la version (fichier `VERSION`) avec `dist/FanouAGA-X.Y.Z.zip` et l'ADF des exemples.
+
+## Le Terrier
+
+Un lanceur AGA écrit avec la bibliothèque : le coyote sous la lune, la liste de nos programmes avec
+aperçu et description. `make terrier-hdf` fabrique `dist/Terrier.hdf`, que le carrousel de la THEA1200
+démarre directement ; `make cle-terrier CLE=/media/...` le pose dans Games/. Voir
+`examples/06_terrier/LisezMoi.txt` pour y ajouter ses programmes ou ses jeux WHDLoad.
