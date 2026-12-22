@@ -1,5 +1,20 @@
 # Historique de FanouAGA
 
+## 0.9.2 (22 décembre 2026) - Les jeux WHDLoad dans le Terrier
+
+- **Jeux WHDLoad** (installés, y compris sur plusieurs disquettes) lancés depuis le Terrier :
+  WHDLoad (`local/C/WHDLoad`, whdload.de) et les Kickstarts de la THEA (`local/Devs/Kickstarts/`,
+  avec les `.RTB`) vont dans l'image ; le jeu va dans `Games/Terrier/` de la clé.
+- Le Terrier crée **ENV: et T:** en RAM: au démarrage (WHDLoad les demande ; la commande Assign
+  n'est pas dans la ROM).
+- Pour une commande WHDLoad, **le rideau passe derrière** : ses requêtes d'erreur restent visibles.
+- **QUITKEY en décimal** (`QUITKEY=89` = F10) : `$59` est pris par le Shell pour une variable et
+  WHDLoad s'arrête sans rien dire.
+- **`make terrier-whd LHA=...`** (`tools/terrier_whd.py`) : extrait l'archive dans `~/amiga/mesjeux/`,
+  trouve le `.slave` et écrit `terrier.txt` ; il ne reste qu'à faire `make terrier-ajouter`.
+- Essayé : WHDLoad 20.1 dans FS-UAE (Kickstart 3.0), et **OutRun AGA** sur la vraie THEA1200.
+- Doc : `doc/FanouAGA_Le_Terrier_ranger_et_ajouter.pdf`.
+
 ## 0.9.1 (22 décembre 2026) - Le Terrier rangé, fa_link dedans
 
 - **Terrier.hdf ne contient plus que le Terrier et fa_link** (`entrees/fa_link`, avec sa vignette et

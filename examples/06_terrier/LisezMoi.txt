@@ -75,7 +75,10 @@ Jeu installé avec WHDLoad (y compris un jeu sur plusieurs disquettes, une fois 
 depuis tes disquettes avec son kit « ...Install ») :
   local/Jeux/PinballFantasies/      le dossier installé, avec le .slave
   terrier.txt :  titre=Pinball Fantasies
-                 lancer=WHDLoad PinballFantasies.slave PRELOAD
+                 lancer=WHDLoad PinballFantasies.slave PRELOAD QUITKEY=89
+  QUITKEY en DÉCIMAL (89 = F10) : « $59 » est pris par le Shell pour une variable et
+  WHDLoad ne démarre pas. Il faut aussi ENV: et T: : le Terrier les crée en RAM:.
+  Pour WHDLoad, le rideau passe derrière : ses requêtes (erreurs) restent visibles.
 
 Ce que Le Terrier ne sait pas faire : lancer une image .adf brute (un programme Amiga ne
 peut pas changer la disquette de l'émulateur). Pour les .adf et .m3u, le carrousel de la

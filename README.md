@@ -150,5 +150,6 @@ Un lanceur AGA écrit avec la bibliothèque : le coyote sous la lune, la liste d
 aperçu et description. `make terrier-hdf` fabrique `dist/Terrier.hdf`, que le carrousel de la THEA1200
 démarre directement ; `make cle-terrier CLE=/media/...` le pose dans Games/. L'image ne contient que
 le Terrier et fa_link (en fenêtre, quitté par Tir) ; les jeux vivent dans `Games/Terrier/` de la clé
-(`make cle-programmes`, ou par le câble depuis fa_link). `make ranger-cle` range Games/. Voir
+(`make cle-programmes`, ou par le câble depuis fa_link), jeux WHDLoad compris (`make terrier-whd`).
+`make ranger-cle` range Games/. Guide : `doc/FanouAGA_Le_Terrier_ranger_et_ajouter.pdf`. Voir
 `examples/06_terrier/LisezMoi.txt` pour y ajouter ses programmes ou ses jeux WHDLoad.

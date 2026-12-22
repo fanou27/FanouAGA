@@ -199,6 +199,11 @@ cle-programmes: terrier-programmes
 	@for d in build/terrier-cle/*/; do python3 tools/terrier_jeu.py "$$d" --cle "$(CLE)" || exit 1; done
 envoyer-programmes: terrier-programmes
 	@for d in build/terrier-cle/*/; do python3 tools/terrier_jeu.py "$$d" --cable --port $(FA_PORT) || exit 1; done
+# Un jeu WHDLoad (.lha) pour le Terrier : extrait dans ~/amiga/mesjeux/<Nom>/ avec son terrier.txt
+#   make terrier-whd LHA="/media/fanou/A1200/Games/Jeux/Damocles_v1.3_0643.lha" [TITRE="Damocles"]
+terrier-whd:
+	python3 tools/terrier_whd.py "$(LHA)" $(if $(TITRE),--titre "$(TITRE)",)
+
 # Ranger Games/ de la clé (voir tools/ranger_cle.sh) : d'abord voir, puis faire
 #   make ranger-cle CLE=/media/fanou/A1200          montre ce qui serait déplacé
 #   make ranger-cle CLE=/media/fanou/A1200 OUI=1    déplace (rien n'est effacé)

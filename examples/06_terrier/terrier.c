@@ -192,6 +192,8 @@ static void lire_entree(const char *racine, const char *nom)
     }
     fclose(f);
     if (!e->titre[0]) strncpy(e->titre, nom, sizeof e->titre - 1);
+    /* WHDLoad parle par des requêtes sur l'écran du Workbench : le rideau doit passer derrière */
+    if (!strncmp(e->lancer, "WHDLoad", 7) || !strncmp(e->lancer, "whdload", 7)) e->fenetre = 1;
     if (e->lancer[0]) ne++;
 }
 
@@ -343,10 +345,31 @@ static void lancer(const entree *e)
     bases_fanouaga();
 }
 
+/* ENV: et T: (WHDLoad et bien des programmes en ont besoin) : sans Workbench, personne ne
+   les crée. On les met en RAM:, sans la commande Assign (elle n'est pas dans la ROM). */
+static void assigner(const char *nom, const char *dossier)
+{
+    struct Process *moi = (struct Process *)FindTask(NULL);
+    APTR avant = moi->pr_WindowPtr;
+    BPTR l;
+    char vol[16];
+    sprintf(vol, "%s:", nom);
+    moi->pr_WindowPtr = (APTR)-1;               /* pas de requête « insert volume » */
+    l = Lock((STRPTR)vol, ACCESS_READ);
+    moi->pr_WindowPtr = avant;
+    if (l) { UnLock(l); return; }               /* déjà là */
+    if (!(l = Lock((STRPTR)dossier, ACCESS_READ))) {
+        if ((l = CreateDir((STRPTR)dossier))) { UnLock(l); l = Lock((STRPTR)dossier, ACCESS_READ); }
+    }
+    if (l && !AssignLock((STRPTR)nom, l)) UnLock(l);
+}
+
 int main(void)
 {
     UWORD i, avant = 0, now;
     printf("Le Terrier (FanouAGA %s)\n", FA_VERSION);
+    assigner("ENV", "RAM:Env");
+    assigner("T", "RAM:T");
     rideau_ouvrir();
     chercher();
     for (;;) {
