@@ -3,18 +3,59 @@ Le Terrier - les trouvailles du coyote
 Un petit lanceur en AGA 256 couleurs, écrit avec FanouAGA : le coyote de Fanou sous la
 lune à gauche, la liste des programmes, leur aperçu et leur description à droite.
 Il est livré dans une image disque dur (dist/Terrier.hdf) que le carrousel de la
-THEA1200 démarre directement.
+THEA1200 démarre directement. Depuis la 0.9.1, l'image ne contient que le Terrier et
+fa_link : tous les jeux sont sur la clé, dans Games/Terrier/.
+
+Mise en place (une fois) :
+  make cle-terrier CLE=/media/fanou/A1200      Terrier.hdf, Terrier.cfg, Games/Terrier/
+  make cle-programmes CLE=/media/fanou/A1200   Ramsès, La Crypte, Hello, les exemples
+  make ranger-cle CLE=/media/fanou/A1200       montre comment Games/ serait rangé
+  make ranger-cle CLE=/media/fanou/A1200 OUI=1 le range (rien n'est effacé) :
+      Games/Terrier.hdf, Terrier.cfg   le Terrier
+      Games/Terrier/                   ses programmes (TERRIER:)
+      Games/Jeux/                      les jeux du carrousel (.adf, .lha, .m3u...)
+      Games/Outils/                    fa_link.adf, fa_serie.adf (secours)
+      Games/Archives/                  ce que le Terrier remplace : à effacer ensuite
+
+fa_link dans le Terrier
+-----------------------
+Premier de la liste. Il s'ouvre dans une fenêtre ; sur le PC :
+  make terrier-envoyer JEU=build/LaCrypte      (ou n'importe quel dossier avec terrier.txt)
+  make envoyer-programmes                      (tous nos programmes)
+Puis Tir (manette) ou clic gauche : retour au Terrier, qui relit la liste : le jeu reçu est là.
+GAMES: (tout Games/) est aussi monté : make send-hello et compagnie marchent de là.
+Seule exception : make send-terrier (on ne réécrit pas l'image qui tourne) se fait avec
+fa_link.adf, depuis le carrousel (Games/Outils/).
 
   make terrier-hdf                      fabrique dist/Terrier.hdf (10 Mo)
   make terrier-hdf TERRIER_TAILLE=200M  plus grand, pour y mettre des jeux
-  make cle-terrier CLE=/media/fanou/A1200   le copie dans Games/ de la clé (conseillé)
+  make cle-terrier CLE=/media/fanou/A1200   le copie dans Games/ de la clé (conseillé),
+                                        avec Terrier.cfg et le dossier Games/Terrier/
   make send-terrier                     par le câble (10 Mo : une bonne demi-heure)
 
 Commandes : haut / bas (manette ou flèches), Tir / Entrée / Espace pour lancer,
 Échap pour quitter. À la fin du programme lancé, on revient dans le Terrier.
 
-Ajouter un programme
---------------------
+Pendant les chargements : le rideau
+-----------------------------------
+Entre le menu et un programme, on voit le coyote et « Loading, please wait... » avec le nom
+du programme (un petit écran système de 16 couleurs, ouvert derrière le menu), et plus la
+fenêtre AmigaDOS : Le Terrier est lancé par « terrier >NIL: ».
+
+Ajouter un jeu SANS refaire l'image : Games/Terrier/ sur la clé
+---------------------------------------------------------------
+Terrier.cfg (posé par make cle-terrier à côté de Terrier.hdf) monte le dossier
+Games/Terrier/ de la clé comme disque TERRIER:. Le Terrier y cherche aussi des programmes :
+un dossier par programme, comme dans l'image. Pour en ajouter un depuis le PC :
+  make terrier-ajouter JEU=~/amiga/mesjeux/MonJeu CLE=/media/fanou/A1200   (clé au PC)
+  make terrier-envoyer JEU=~/amiga/mesjeux/MonJeu                          (par le câble)
+(la vignette.png est convertie au passage). Il apparaît au prochain lancement du Terrier.
+Si TERRIER: n'est pas monté, Le Terrier l'ignore sans rien demander.
+Attention : si tu changes les réglages de Terrier.hdf dans le carrousel (Select), la THEA
+peut réécrire Terrier.cfg ; refais alors make cle-terrier.
+
+Ajouter un programme dans l'image
+---------------------------------
 Un dossier par programme, avec :
   terrier.txt   titre=Nom affiché au-dessus de la description (146 pixels au plus)
                 court=Nom dans la liste (124 pixels, facultatif)
@@ -24,7 +65,7 @@ Un dossier par programme, avec :
   vignette.png  144 x 80, convertie en 128 couleurs (facultative)
   le programme et ses fichiers, sous-dossiers compris.
 
-Nos programmes (publiés) sont dans entrees/. Les tiens, et tout ce qui ne doit pas aller
+Dans l'image : entrees/ (fa_link seulement). Nos programmes pour la clé : programmes/. Les tiens, et tout ce qui ne doit pas aller
 sur GitHub, vont dans local/ (ignoré par git), recopié tel quel à la racine de l'image :
   local/Jeux/MonJeu/terrier.txt, vignette.png, ...
   local/C/WHDLoad                   WHDLoad (www.whdload.de), pour les jeux installés

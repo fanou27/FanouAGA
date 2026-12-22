@@ -27,7 +27,7 @@ ASMS    = fa_sys_asm fa_input_asm ptplayer
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier 07_crypte/crypte
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
@@ -91,15 +91,15 @@ CLE ?= $(patsubst %/thea1200_system.uae,%,$(firstword $(wildcard /media/$(USER)/
 DF1_THEA ?= ReliquesRamses.adf
 cle-thea: link-adf serie-adf
 	@test -n "$(CLE)" -a -f "$(CLE)/thea1200_system.uae" || { echo "Clé THEA1200 introuvable : branche-la, ou make cle-thea CLE=/media/..."; exit 1; }
-	mkdir -p "$(CLE)/Games"
-	cp $(LINK_ADF) "$(CLE)/Games/fa_link.adf"
-	cp tools/thea-serie.cfg "$(CLE)/Games/fa_link.cfg"
+	mkdir -p "$(CLE)/Games/Outils"
+	cp $(LINK_ADF) "$(CLE)/Games/Outils/fa_link.adf"
+	cp tools/thea-serie.cfg "$(CLE)/Games/Outils/fa_link.cfg"
 	@# la clé vue par la THEA1200 : /tmp/mnt/usb0 (README de Potion1, M. Olejnik) ;
 	@# DF1: = Games/$(DF1_THEA), GAMES: = le dossier Games/ (lecture et écriture)
-	printf 'nr_floppies=2\nfloppy1=/tmp/mnt/usb0/Games/$(DF1_THEA)\nfloppy1type=0\nfilesystem2=rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf0=dir,rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\n' >> "$(CLE)/Games/fa_link.cfg"
-	cp build/fa_serie.adf "$(CLE)/Games/fa_serie.adf"
-	cp tools/thea-serie.cfg "$(CLE)/Games/fa_serie.cfg"
-	@xdftool "$(CLE)/Games/fa_link.adf" read fa_link build/verif-fa_link >/dev/null
+	printf 'nr_floppies=2\nfloppy1=/tmp/mnt/usb0/Games/$(DF1_THEA)\nfloppy1type=0\nfilesystem2=rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf0=dir,rw,DH0:GAMES:/tmp/mnt/usb0/Games,-128\n' >> "$(CLE)/Games/Outils/fa_link.cfg"
+	cp build/fa_serie.adf "$(CLE)/Games/Outils/fa_serie.adf"
+	cp tools/thea-serie.cfg "$(CLE)/Games/Outils/fa_serie.cfg"
+	@xdftool "$(CLE)/Games/Outils/fa_link.adf" read fa_link build/verif-fa_link >/dev/null
 	@echo "Sur la clé : $$(grep -a -o 'fa_link 1\.[0-9]*' build/verif-fa_link | head -1)"
 	@echo "fa_link.cfg : DF1: = Games/$(DF1_THEA), GAMES: = Games/"
 	@# éjection propre : n'écrit que ce qui reste pour la clé (pas de sync général)
@@ -163,15 +163,69 @@ RAMSES ?= ../ReliquesRamsesAGA
 TERRIER_HDF = dist/Terrier.hdf
 TERRIER_TAILLE ?= 10M
 terrier-hdf: all
-	@if [ -d "$(RAMSES)" ] && [ ! -x "$(RAMSES)/build/ramses" ]; then $(MAKE) -C $(RAMSES) build/ramses; fi
+	@[ -f build/serial.device ] || $(MAKE) build/serial.device || true
 	sh examples/06_terrier/fabriquer.sh $(TERRIER_HDF) $(RAMSES) $(TERRIER_TAILLE)
 cle-terrier: terrier-hdf
 	@test -n "$(CLE)" -a -d "$(CLE)/Games" || { echo "Clé THEA1200 introuvable : make cle-terrier CLE=/media/..."; exit 1; }
 	cp $(TERRIER_HDF) "$(CLE)/Games/"
+	@# Terrier.cfg : la config THEA (comme fa_link.cfg) + TERRIER: = Games/Terrier/ de la clé,
+	@# pour y ajouter des jeux sans refaire l'image (make terrier-ajouter / terrier-envoyer).
+	mkdir -p "$(CLE)/Games/Terrier"
+	cp tools/thea-serie.cfg "$(CLE)/Games/Terrier.cfg"
+	@# + GAMES: = tout Games/ (pour make send-... quand fa_link tourne dans le Terrier)
+	printf 'filesystem2=rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nuaehf1=dir,rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nfilesystem2=rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf2=dir,rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\n' >> "$(CLE)/Games/Terrier.cfg"
 	@if command -v gio >/dev/null; then gio mount -u "$(CLE)" 2>/dev/null || true; fi
-	@echo "Games/Terrier.hdf en place ; clé démontée."
+	@echo "Games/Terrier.hdf, Terrier.cfg et Games/Terrier/ en place ; clé démontée."
+# Ajouter un programme dans Games/Terrier/ (sans refaire l'image) : JEU = un dossier avec terrier.txt
+#   make terrier-ajouter JEU=~/amiga/mesjeux/Pinball CLE=/media/fanou/A1200   (clé branchée au PC)
+#   make terrier-envoyer JEU=~/amiga/mesjeux/Pinball                          (par le câble, fa_link)
+terrier-ajouter:
+	python3 tools/terrier_jeu.py "$(JEU)" --cle "$(CLE)"
+terrier-envoyer:
+	python3 tools/terrier_jeu.py "$(JEU)" --cable --port $(FA_PORT)
+# (pas depuis fa_link du Terrier : on ne réécrit pas l'image qui tourne ; fa_link.adf du carrousel)
 send-terrier: terrier-hdf
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(TERRIER_HDF)=GAMES:Terrier.hdf
+# 0.9.1 : les jeux et les exemples ne sont plus dans l'image, mais dans Games/Terrier/ de la clé :
+#   make terrier-programmes                       build/terrier-cle/ (Ramses, LaCrypte, Hello, exemples)
+#   make cle-programmes CLE=/media/fanou/A1200    les copie tous sur la clé
+#   make envoyer-programmes                       les envoie par le câble (fa_link lancé du Terrier)
+terrier-programmes: all
+	@if [ -d "$(RAMSES)" ] && [ ! -x "$(RAMSES)/build/ramses" ]; then $(MAKE) -C $(RAMSES) build/ramses; fi
+	@[ -d $(CRYPTE) ] || $(MAKE) crypte
+	sh examples/06_terrier/programmes.sh $(RAMSES)
+cle-programmes: terrier-programmes
+	@test -n "$(CLE)" -a -d "$(CLE)/Games" || { echo "Clé THEA1200 introuvable : make cle-programmes CLE=/media/..."; exit 1; }
+	@for d in build/terrier-cle/*/; do python3 tools/terrier_jeu.py "$$d" --cle "$(CLE)" || exit 1; done
+envoyer-programmes: terrier-programmes
+	@for d in build/terrier-cle/*/; do python3 tools/terrier_jeu.py "$$d" --cable --port $(FA_PORT) || exit 1; done
+# Ranger Games/ de la clé (voir tools/ranger_cle.sh) : d'abord voir, puis faire
+#   make ranger-cle CLE=/media/fanou/A1200          montre ce qui serait déplacé
+#   make ranger-cle CLE=/media/fanou/A1200 OUI=1    déplace (rien n'est effacé)
+ranger-cle:
+	bash tools/ranger_cle.sh "$(CLE)" $(if $(OUI),oui,)
+
+# Exemple 07 : La Crypte, rangée dans build/LaCrypte/ prête pour le Terrier :
+#   make crypte              le dossier (programme, images converties, police, son, terrier.txt, vignette)
+#   make crypte-images       redessine images/*.png avec salles.py (écrase tes retouches !)
+#   puis : make terrier-ajouter JEU=build/LaCrypte CLE=/media/...  ou  make terrier-envoyer JEU=build/LaCrypte
+# Les images : examples/07_crypte/images/salleN.png, 320 x 176, à redessiner librement.
+# Le son : examples/07_crypte/son/ambiance.mp3 (ou .wav, .ogg), converti en crypte.mod.
+CRYPTE = build/LaCrypte
+CRYPTE_SON = $(firstword $(wildcard examples/07_crypte/son/ambiance.*))
+crypte: build/07_crypte/crypte
+	rm -rf $(CRYPTE) && mkdir -p $(CRYPTE)
+	cp build/07_crypte/crypte data/police.faf examples/07_crypte/terrier.txt $(CRYPTE)/
+	@for f in examples/07_crypte/images/salle*.png; do \
+	  n=$$(basename $$f .png); \
+	  python3 -W ignore tools/fa_conv.py $$f -o $(CRYPTE)/$$n.fai --couleurs 128 >/dev/null || exit 1; \
+	  echo "  $$n.fai"; done
+	python3 -c "from PIL import Image; Image.open('examples/07_crypte/images/salle2.png').crop((0,0,320,178)).resize((144,80),Image.LANCZOS).save('$(CRYPTE)/vignette.png')"
+	@if [ -n "$(CRYPTE_SON)" ]; then python3 tools/ambiance_mod.py "$(CRYPTE_SON)" $(CRYPTE)/crypte.mod; \
+	 else echo "  (pas de son : mets un fichier dans examples/07_crypte/son/ambiance.mp3)"; fi
+	@echo "$(CRYPTE)/ prêt : make terrier-ajouter JEU=$(CRYPTE) CLE=/media/..."
+crypte-images:
+	python3 examples/07_crypte/salles.py examples/07_crypte/images
 
 run: adf
 	fs-uae exemples.fs-uae

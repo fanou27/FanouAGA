@@ -1,0 +1,13 @@
+La Crypte - exemple 07 de FanouAGA
+==================================
+Six salles d'une crypte de château, une clé, une porte et un manuscrit, avec une ambiance
+sonore en boucle. Tout est expliqué pas à pas dans doc/FanouAGA_La_Crypte_pas_a_pas.pdf.
+
+  make crypte          fabrique build/LaCrypte/ (programme, images, son, fiche du Terrier)
+  make terrier-ajouter JEU=build/LaCrypte CLE=/media/fanou/A1200   l'ajoute au Terrier
+  make terrier-envoyer JEU=build/LaCrypte                          idem, par le câble
+
+images/salleN.png : 320 x 176, à redessiner librement (make crypte-images les refait
+toutes avec salles.py et ÉCRASE les retouches). son/ambiance.mp3 : l'ambiance, convertie en
+crypte.mod par tools/ambiance_mod.py ; le dossier son/ n'est pas publié.
+Musique de la démo : « Strange noises » (dark ambient), par danydory.

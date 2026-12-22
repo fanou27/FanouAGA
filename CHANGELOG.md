@@ -1,6 +1,33 @@
 # Historique de FanouAGA
 
-## 0.9.0 (21 décembre 2026) - Le Terrier
+## 0.9.1 (22 décembre 2026) - Le Terrier rangé, fa_link dedans
+
+- **Terrier.hdf ne contient plus que le Terrier et fa_link** (`entrees/fa_link`, avec sa vignette et
+  `Devs/serial.device` de ta THEA, jamais publié). Ramsès, La Crypte, Hello et les exemples vont dans
+  `Games/Terrier/` de la clé (TERRIER:) : `examples/06_terrier/programmes/`, `make terrier-programmes`,
+  `make cle-programmes CLE=...` ou `make envoyer-programmes` (par le câble).
+- **fa_link 1.6** : option `TIR`, le bouton de la manette ou le clic gauche le quittent (après un
+  relâchement). Dans le Terrier, il s'ouvre dans une fenêtre au premier plan (`fenetre=oui`).
+- **Le Terrier relit la liste au retour d'un programme** : un jeu envoyé par fa_link apparaît tout de suite.
+  `terrier_jeu.py --cable` envoie désormais vers `TERRIER:` ; Terrier.cfg monte aussi `GAMES:` (Games/).
+- **Rangement de la clé** : `make ranger-cle CLE=...` montre, `OUI=1` déplace (rien n'est effacé) vers
+  `Games/Jeux/`, `Games/Outils/` (fa_link.adf, fa_serie.adf) et `Games/Archives/` (ce que le Terrier
+  remplace). `make cle-thea` pose maintenant fa_link.adf dans `Games/Outils/`.
+- **La Crypte : les salles redessinées par Fanou** (vieille pierre, poutres, toiles d'araignée,
+  crânes, sarcophage, vitrail), 1338 x 736 réduites en 320 x 176.
+- Essayé dans FS-UAE (Kickstart 3.0) : menu, Ramsès depuis TERRIER:, fa_link en fenêtre, retour par Tir,
+  un dossier arrivé pendant fa_link apparaît dans la liste.
+
+## 0.9.0 (21-22 décembre 2026) - Le Terrier et La Crypte
+
+- **La Crypte** (`examples/07_crypte`, `make crypte`) : une démo d'exploration, 6 salles en vue
+  subjective (PNG 320 x 176, 128 couleurs chacune, palette chargée pendant un fondu), panneau avec
+  description, boussole des sorties et inventaire, une clé et une porte (image `salle5o`), un manuscrit.
+  Images dessinées par `salles.py` (perspective, pierres, torches, grain) et faites pour être redessinées.
+  Ambiance sonore : `tools/ambiance_mod.py` fait d'un mp3 un module de 2 échantillons stéréo qui boucle
+  sans fin (position 1 = motif vide B01, fondu à la jonction). `build/LaCrypte/` est prêt pour
+  `make terrier-ajouter`. Essayée dans FS-UAE (Kickstart 3.0), lancée depuis TERRIER: : partie complète.
+  Doc : `doc/FanouAGA_La_Crypte_pas_a_pas.pdf`.
 
 - **Le Terrier** (`examples/06_terrier`) : un lanceur AGA 256 couleurs. Le coyote de Fanou (pixel art)
   sous la lune du désert à gauche ; à droite la liste, l'aperçu (vignette 144 x 80 en 128 couleurs,
@@ -11,6 +38,16 @@
   `local/` (jamais publié) est recopié à la racine : ses jeux, WHDLoad, ses Kickstarts.
 - `make terrier-hdf` (`dist/Terrier.hdf`, 10 Mo, `TERRIER_TAILLE=`), `make cle-terrier`, `make send-terrier`.
   Essayé dans FS-UAE avec le Kickstart 3.0 : menu, navigation, Ramsès et FanouHello lancés puis retour.
+  **Essayé sur la vraie THEA1200** : Terrier.hdf lancé depuis le carrousel, menu, FanouHello, les
+  exemples et Ramsès (écran titre, partie) lancés, retour au menu.
+- **Le rideau** : un écran système 16 couleurs avec le coyote et « Loading, please wait... » (et le nom
+  du programme, converti en latin-1 pour topaz), ouvert derrière le menu ; on le voit pendant les
+  lancements au lieu de la fenêtre AmigaDOS (`terrier >NIL:`). Le Terrier garde ses propres ouvertures
+  de graphics/intuition (fa_quit() remet celles de FanouAGA à zéro).
+- **TERRIER:** : `Terrier.cfg` monte `Games/Terrier/` de la clé (comme GAMES: pour fa_link) ; Le Terrier
+  y cherche aussi des programmes, sans requête si le disque manque (`pr_WindowPtr = -1`).
+  `tools/terrier_jeu.py`, `make terrier-ajouter JEU=… CLE=…` (clé au PC) et `make terrier-envoyer JEU=…`
+  (par le câble) y ajoutent un dossier de jeu, vignette convertie au passage : pas d'image à refaire.
 
 ## 0.8.1 (21 décembre 2026) - fa_link 1.5, plus réactif
 

@@ -2,7 +2,9 @@
  * FanouAGA - fa_link : reçoit des fichiers par le port série et lance le programme.
  * (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
  *
- * À lancer sur la THEA1200 (ou un Amiga) depuis le Shell :  fa_link  [VITESSE 115200] [UNITE 0]
+ * À lancer sur la THEA1200 (ou un Amiga) depuis le Shell :  fa_link  [VITESSE 115200] [UNITE 0] [TIR]
+ * TIR (1.6, pour Le Terrier) : le bouton de la manette ou le clic gauche de la souris arrête
+ * fa_link (il faut d'abord les relâcher : le Tir qui l'a lancé ne compte pas).
  * Côté tour :  make send   (tools/fa_send.py), par une Pico 2 (firmware debugprobe) ou tout câble série.
  *
  * Protocole (trames, gros-boutiste) :
@@ -35,7 +37,7 @@
 #include <proto/exec.h>
 #include <proto/dos.h>
 
-#define VERSION "fa_link 1.5 (FanouAGA)"
+#define VERSION "fa_link 1.6 (FanouAGA)"
 #define MAX_DONNEES 1100
 
 static struct MsgPort *port, *tport;
@@ -49,6 +51,13 @@ static UBYTE sortie[2 * (MAX_DONNEES + 8) + 2];
 static BPTR fichier;
 static ULONG recu, attendu;
 static char chemin[256];
+static int tir, tir_libre;                      /* option TIR : quitter avec la manette     */
+
+/* Bouton de la manette (port 2) ou clic gauche (port 1) : CIA-A, actifs à 0. */
+static int bouton(void)
+{
+    return (*(volatile UBYTE *)0xBFE001 & 0xC0) != 0xC0;
+}
 static ULONG table_crc32[256];
 
 /* ------------------------------------------------------------------ CRC */
@@ -153,7 +162,7 @@ static int ouvrir(LONG unite, ULONG vitesse)
    octet, faisait perdre des octets sur la THEA1200 : ils arrivent sans pause.) */
 static int octet(ULONG attente)
 {
-    ULONG sig, sport, stemps = 0;
+    ULONG sig, sport, stemps = 0, reste = attente, pas = 0;
     int casse = 0;
     if (poslu < nlu) return lu[poslu++];
     ira->IOSer.io_Command = CMD_READ;
@@ -161,22 +170,40 @@ static int octet(ULONG attente)
     ira->IOSer.io_Length = sizeof lu;
     SendIO((struct IORequest *)ira);
     sport = 1UL << port->mp_SigBit;
-    if (attente) {
-        tio->tr_node.io_Command = TR_ADDREQUEST;
-        tio->tr_time.tv_secs = attente / 50;
-        tio->tr_time.tv_micro = (attente % 50) * 20000;
-        SendIO((struct IORequest *)tio);
+    /* 1.6 : avec TIR, le minuteur sonne tous les dixièmes pour regarder les boutons ;
+       le délai demandé est alors compté par tranches. */
+    if (attente || tir) {
         stemps = 1UL << tport->mp_SigBit;
+        pas = tir ? (attente && attente < 5 ? attente : 5) : attente;
+        tio->tr_node.io_Command = TR_ADDREQUEST;
+        tio->tr_time.tv_secs = pas / 50;
+        tio->tr_time.tv_micro = (pas % 50) * 20000;
+        SendIO((struct IORequest *)tio);
     }
     for (;;) {
         if (CheckIO((struct IORequest *)ira)) break;            /* trame (ou tampon) reçue */
-        if (attente && CheckIO((struct IORequest *)tio)) break;  /* délai écoulé */
+        if (stemps && CheckIO((struct IORequest *)tio)) {
+            WaitIO((struct IORequest *)tio);
+            if (tir) {
+                if (!bouton()) tir_libre = 1;
+                else if (tir_libre) { casse = 1; stemps = 0; break; }
+            }
+            if (attente) {
+                if (reste <= pas) { stemps = 0; break; }  /* délai écoulé */
+                reste -= pas;
+            }
+            tio->tr_node.io_Command = TR_ADDREQUEST;
+            tio->tr_time.tv_secs = pas / 50;
+            tio->tr_time.tv_micro = (pas % 50) * 20000;
+            SendIO((struct IORequest *)tio);
+            continue;
+        }
         sig = Wait(sport | stemps | SIGBREAKF_CTRL_C);
         if (sig & SIGBREAKF_CTRL_C) { casse = 1; break; }
     }
     if (!CheckIO((struct IORequest *)ira)) AbortIO((struct IORequest *)ira);
     WaitIO((struct IORequest *)ira);            /* un seul WaitIO par requête */
-    if (attente) {
+    if (stemps) {                               /* minuteur encore en route */
         if (!CheckIO((struct IORequest *)tio)) AbortIO((struct IORequest *)tio);
         WaitIO((struct IORequest *)tio);
     }
@@ -371,16 +398,18 @@ int main(int argc, char **argv)
         if (!strcmp(argv[i], "VITESSE") || !strcmp(argv[i], "vitesse")) vitesse = (ULONG)atol(argv[i + 1]);
         if (!strcmp(argv[i], "UNITE") || !strcmp(argv[i], "unite")) unite = atol(argv[i + 1]);
     }
+    for (i = 1; i < argc; i++) if (!strcmp(argv[i], "TIR") || !strcmp(argv[i], "tir")) tir = 1;
     printf("%s - port serie, unite %ld, %lu bauds. Ctrl-C pour quitter.\n", VERSION, (long)unite, vitesse);
     init_crc32();
     if (!ouvrir(unite, vitesse)) { fermer(); return 20; }
     printf("Lecteurs de disquettes :\n");
     montrer_lecteurs();
+    if (tir) printf("Tir (manette) ou clic gauche : retour.\n");
     printf("En attente de la tour...\n");
 
     while (!fin) {
         int n = recevoir();
-        if (n == -2) { printf("Ctrl-C : fin.\n"); break; }
+        if (n == -2) { printf(tir ? "Retour.\n" : "Ctrl-C : fin.\n"); break; }
         if (n < 0) {                               /* trame abîmée : on vide le port */
             ior->IOSer.io_Command = CMD_CLEAR;     /* (efface aussi un débordement) */
             DoIO((struct IORequest *)ior);

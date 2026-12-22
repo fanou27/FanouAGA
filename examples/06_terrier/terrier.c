@@ -12,13 +12,24 @@
  *     ligne=Une ligne de description (4 au plus, 146 pixels : ~20 caractères)
  *     lancer=ramses                 (commande AmigaDOS, lancée DANS ce dossier)
  *     ordre=10                      (place dans la liste, facultatif)
+ *     fenetre=oui                   (0.9.1 : le programme écrit dans une fenêtre CON: ;
+ *                                    le rideau passe derrière, comme pour fa_link)
  * et, s'il veut, vignette.fai (fa_conv.py --couleurs 128 --largeur 144 --hauteur 80).
  * Pour un jeu installé avec WHDLoad : lancer=WHDLoad Jeu.slave PRELOAD.
  * Un texte trop large est coupé à la largeur du panneau.
  *
  * Haut / bas (manette ou clavier) pour choisir, Tir / Entrée / Espace pour lancer,
  * Échap pour quitter. Avant de lancer, Le Terrier rend tout (fa_quit) : le programme
- * a l'Amiga pour lui seul ; au retour, Le Terrier se rouvre sur le même choix.
+ * a l'Amiga pour lui seul ; au retour, Le Terrier relit la liste (un jeu reçu par
+ * fa_link apparaît aussitôt) et se rouvre sur le même choix.
+ *
+ * Les programmes sont cherchés dans Jeux/ (sur l'image disque) puis dans TERRIER:, un
+ * dossier de la clé USB monté par Terrier.cfg (Games/Terrier/) : on y ajoute un jeu en
+ * copiant son dossier, sans refaire l'image. Si TERRIER: n'existe pas, rien n'est demandé.
+ *
+ * Le rideau : un petit écran système (16 couleurs) avec le coyote et « Loading, please
+ * wait... », ouvert au démarrage et laissé derrière. C'est lui qu'on voit pendant qu'un
+ * programme se charge ou se termine, au lieu de la fenêtre AmigaDOS.
  */
 #include <stdio.h>
 #include <string.h>
@@ -28,9 +39,16 @@
 #include <dos/dostags.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
+#include <proto/intuition.h>
+#include <proto/graphics.h>
+#include <intuition/screens.h>
+#include <graphics/modeid.h>
+#include <dos/dosextens.h>
 #include "fanouaga.h"
+#include "rideau.h"
 
 #define DOSSIER  "Jeux"
+#define CLE      "TERRIER:"
 #define MAXE     24
 #define NLIGNES  4
 #define VIGN_L   144
@@ -45,13 +63,14 @@
 #define C_GRIS   116
 
 typedef struct {
-    char      dossier[64];
+    char      dossier[96];
     char      titre[48];
     char      court[32];
     char      ligne[NLIGNES][48];
     int       nl;
     char      lancer[160];
     int       ordre;
+    int       fenetre;                      /* fenetre=oui : le programme écrit dans une fenêtre */
     fa_image *vign;
 } entree;
 
@@ -62,7 +81,91 @@ static fa_image  *scene;
 static fa_module *musique;
 static ULONG      pal[256];
 
-static void lire_entree(const char *nom)
+/* --- le rideau ---------------------------------------------------------------------- */
+extern struct GfxBase       *GfxBase;          /* globales de FanouAGA (fa_sys.c) :       */
+extern struct IntuitionBase *IntuitionBase;    /* fa_quit() les ferme et les remet à 0     */
+static struct GfxBase       *gfx_terrier;      /* nos propres ouvertures, pour le rideau   */
+static struct IntuitionBase *int_terrier;
+static struct Screen        *rideau;
+
+static void bases_terrier(void) { GfxBase = gfx_terrier; IntuitionBase = int_terrier; }
+static void bases_fanouaga(void) { GfxBase = NULL; IntuitionBase = NULL; }
+
+/* La police du système (topaz) est en latin-1 : on y convertit l'UTF-8 des fiches. */
+static void latin1(char *d, const char *s, int max)
+{
+    int n = 0;
+    while (*s && n < max - 1) {
+        UBYTE c = (UBYTE)*s++;
+        if ((c == 0xC2 || c == 0xC3) && ((UBYTE)*s & 0xC0) == 0x80)
+            c = (UBYTE)((UBYTE)*s++ + (c == 0xC3 ? 0x40 : 0));
+        else if (c >= 0x80) { while (((UBYTE)*s & 0xC0) == 0x80) s++; c = '?'; }
+        d[n++] = (char)c;
+    }
+    d[n] = 0;
+}
+
+static void rideau_texte(const char *ligne2)
+{
+    struct RastPort *rp;
+    char l2[64];
+    const char *l1 = "Loading, please wait...";
+    if (!rideau) return;
+    rp = &rideau->RastPort;
+    SetAPen(rp, 0); RectFill(rp, 0, 170, 319, 200);
+    SetAPen(rp, 1); SetBPen(rp, 0); SetDrMd(rp, JAM1);
+    Move(rp, (WORD)((320 - TextLength(rp, (STRPTR)l1, strlen(l1))) / 2), 182);
+    Text(rp, (STRPTR)l1, strlen(l1));
+    if (ligne2 && *ligne2) {
+        latin1(l2, ligne2, sizeof l2);
+        ligne2 = l2;
+        SetAPen(rp, 2);
+        Move(rp, (WORD)((320 - TextLength(rp, (STRPTR)ligne2, strlen(ligne2))) / 2), 196);
+        Text(rp, (STRPTR)ligne2, strlen(ligne2));
+    }
+}
+
+static void rideau_ouvrir(void)
+{
+    struct RastPort *rp;
+    int x, y, i;
+    gfx_terrier = (struct GfxBase *)OpenLibrary((STRPTR)"graphics.library", 39);
+    int_terrier = (struct IntuitionBase *)OpenLibrary((STRPTR)"intuition.library", 39);
+    if (!gfx_terrier || !int_terrier) return;
+    bases_terrier();
+    rideau = OpenScreenTags(NULL,
+        SA_DisplayID, PAL_MONITOR_ID | LORES_KEY,
+        SA_Width, 320, SA_Height, 256, SA_Depth, 4,
+        SA_Quiet, TRUE, SA_ShowTitle, FALSE, SA_Draggable, FALSE,
+        SA_Type, CUSTOMSCREEN, SA_Title, (ULONG)"Le Terrier", TAG_DONE);
+    if (rideau) {
+        rp = &rideau->RastPort;
+        for (i = 0; i < 16; i++)
+            SetRGB32(&rideau->ViewPort, (ULONG)i, (rid_pal[i] >> 16 & 255) * 0x01010101UL,
+                     (rid_pal[i] >> 8 & 255) * 0x01010101UL, (rid_pal[i] & 255) * 0x01010101UL);
+        SetRast(rp, 0);
+        for (y = 0; y < RID_H; y++)            /* le coyote, deux fois plus grand */
+            for (x = 0; x < RID_L; x++) {
+                UBYTE c = rid_pix[y * RID_L + x];
+                if (!c) continue;
+                SetAPen(rp, c);
+                RectFill(rp, (WORD)(100 + 2 * x), (WORD)(70 + 2 * y), (WORD)(101 + 2 * x), (WORD)(71 + 2 * y));
+            }
+        rideau_texte(NULL);
+    }
+    bases_fanouaga();
+}
+
+static void rideau_fermer(void)
+{
+    bases_terrier();
+    if (rideau) { CloseScreen(rideau); rideau = NULL; }
+    if (int_terrier) CloseLibrary((struct Library *)int_terrier);
+    if (gfx_terrier) CloseLibrary((struct Library *)gfx_terrier);
+    GfxBase = NULL; IntuitionBase = NULL;
+}
+
+static void lire_entree(const char *racine, const char *nom)
 {
     char chemin[128], l[200];
     FILE *f;
@@ -71,7 +174,8 @@ static void lire_entree(const char *nom)
     e = &ent[ne];
     memset(e, 0, sizeof *e);
     e->ordre = 1000;
-    sprintf(e->dossier, "%s/%s", DOSSIER, nom);
+    if (racine[strlen(racine) - 1] == ':') sprintf(e->dossier, "%s%s", racine, nom);
+    else sprintf(e->dossier, "%s/%s", racine, nom);
     sprintf(chemin, "%s/terrier.txt", e->dossier);
     if (!(f = fopen(chemin, "r"))) return;
     while (fgets(l, sizeof l, f)) {
@@ -83,6 +187,7 @@ static void lire_entree(const char *nom)
         else if (!strcmp(l, "court"))  strncpy(e->court, v, sizeof e->court - 1);
         else if (!strcmp(l, "lancer")) strncpy(e->lancer, v, sizeof e->lancer - 1);
         else if (!strcmp(l, "ordre"))  e->ordre = atoi(v);
+        else if (!strcmp(l, "fenetre")) e->fenetre = (v[0] == 'o' || v[0] == 'O' || v[0] == '1');
         else if (!strcmp(l, "ligne") && e->nl < NLIGNES) strncpy(e->ligne[e->nl++], v, 47);
     }
     fclose(f);
@@ -97,16 +202,29 @@ static int compare(const void *a, const void *b)
     return strcmp(x->titre, y->titre);
 }
 
-/* La liste des dossiers de Jeux/ : une fois, au démarrage. */
-static void chercher(void)
+static void parcourir(const char *racine)
 {
-    BPTR l = Lock((STRPTR)DOSSIER, ACCESS_READ);
+    BPTR l = Lock((STRPTR)racine, ACCESS_READ);
     struct FileInfoBlock *fib = AllocDosObject(DOS_FIB, NULL);
     if (l && fib && Examine(l, fib))
         while (ExNext(l, fib))
-            if (fib->fib_DirEntryType > 0) lire_entree(fib->fib_FileName);
+            if (fib->fib_DirEntryType > 0) lire_entree(racine, fib->fib_FileName);
     if (fib) FreeDosObject(DOS_FIB, fib);
     if (l) UnLock(l);
+}
+
+/* La liste des programmes : au démarrage et au retour de chaque programme (un jeu reçu
+   par fa_link apparaît tout de suite). TERRIER: est cherché sans requête « insérez le
+   volume » (pr_WindowPtr = -1) : s'il n'est pas monté, on l'ignore. */
+static void chercher(void)
+{
+    struct Process *moi = (struct Process *)FindTask(NULL);
+    APTR avant = moi->pr_WindowPtr;
+    ne = 0;
+    parcourir(DOSSIER);
+    moi->pr_WindowPtr = (APTR)-1;
+    parcourir(CLE);
+    moi->pr_WindowPtr = avant;
     qsort(ent, ne, sizeof ent[0], compare);
 }
 
@@ -207,23 +325,32 @@ static void lancer(const entree *e)
     LONG r;
     fa_pal_fade_out(20);
     fa_quit();                                  /* l'Amiga est au programme lancé */
+    bases_terrier();
+    rideau_texte(e->titre);                     /* le coyote pendant le chargement */
+    bases_fanouaga();
     l = Lock((STRPTR)e->dossier, ACCESS_READ);
     if (!l) { printf("Terrier : dossier %s introuvable\n", e->dossier); return; }
     avant = CurrentDir(l);
     printf("Terrier : %s\n", e->lancer);
+    if (e->fenetre && rideau) { bases_terrier(); ScreenToBack(rideau); bases_fanouaga(); }
     r = SystemTagList((STRPTR)e->lancer, NULL);
+    if (e->fenetre && rideau) { bases_terrier(); ScreenToFront(rideau); bases_fanouaga(); }
     if (r) printf("Terrier : %s a rendu %ld\n", e->titre, (long)r);
     CurrentDir(avant);
     UnLock(l);
+    bases_terrier();
+    rideau_texte(NULL);                         /* retour : le coyote, le temps de rouvrir */
+    bases_fanouaga();
 }
 
 int main(void)
 {
     UWORD i, avant = 0, now;
     printf("Le Terrier (FanouAGA %s)\n", FA_VERSION);
+    rideau_ouvrir();
     chercher();
     for (;;) {
-        if (!ouvrir()) { fa_quit(); return 20; }
+        if (!ouvrir()) { fa_quit(); rideau_fermer(); return 20; }
         for (i = 0; i < 112 && i < scene->ncolors; i++) pal[i] = scene->rgb[i];
         pal[C_OMBRE] = 0x080410; pal[C_BLANC] = 0xF0ECE0; pal[C_JAUNE] = 0xFFD860;
         pal[C_ORANGE] = 0xF08A24; pal[C_GRIS] = 0xA8A0B8;
@@ -244,13 +371,20 @@ int main(void)
             j = fa_pad_read(1) | fa_joy_read(1);
             now = j & ~avant;
             avant = j;
-            if (fa_key_pressed(FA_KEY_ESC)) { fa_pal_fade_out(25); fa_quit(); printf("Au revoir.\n"); return 0; }
+            if (fa_key_pressed(FA_KEY_ESC)) { fa_pal_fade_out(25); fa_quit(); rideau_fermer(); printf("Au revoir.\n"); return 0; }
             if ((now & FA_JOY_UP) || fa_key_pressed(FA_KEY_UP)) { if (sel > 0) { sel--; bouge = 1; } }
             if ((now & FA_JOY_DOWN) || fa_key_pressed(FA_KEY_DOWN)) { if (sel + 1 < ne) { sel++; bouge = 1; } }
             if ((now & FA_JOY_FIRE) || fa_key_pressed(FA_KEY_RETURN) || fa_key_pressed(FA_KEY_SPACE)) go = 1;
             if (bouge) montrer();
             if (go && ne) break;
         }
-        lancer(&ent[sel]);
+        {
+            char garde[96];
+            strcpy(garde, ent[sel].dossier);
+            lancer(&ent[sel]);
+            chercher();                         /* la liste a pu changer (fa_link) */
+            for (sel = 0; sel < ne && strcmp(ent[sel].dossier, garde); sel++) ;
+            if (sel >= ne) sel = 0;
+        }
     }
 }

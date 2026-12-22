@@ -5,3 +5,4 @@ dist/
 *.uaem
 __pycache__/
 examples/06_terrier/local/
+examples/07_crypte/son/

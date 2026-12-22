@@ -2,8 +2,10 @@
 # FanouAGA - Le Terrier : fabrique l'image disque dur (FFS de la ROM, sans RDB, amorçable).
 # (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 #   examples/06_terrier/fabriquer.sh SORTIE.hdf [DOSSIER_RAMSES] [TAILLE, 10M par défaut]
-# Appelé par « make terrier-hdf ». Chaque dossier de entrees/ devient Jeux/<nom>/ avec son
-# terrier.txt et sa vignette ; les programmes et leurs données sont copiés selon le nom.
+# Appelé par « make terrier-hdf ». Depuis la 0.9.1, l'image ne contient que le Terrier et
+# fa_link (entrees/fa_link) : les jeux et les exemples vont dans Games/Terrier/ de la clé
+# (programmes/, make cle-programmes). Chaque dossier de entrees/ devient Jeux/<nom>/.
+# Ramsès ne sert plus qu'à la musique du menu (data/ramses.mod).
 # Le dossier local/ (jamais publié : .gitignore) est recopié tel quel à la racine de l'image :
 #   local/Jeux/<jeu>/   un jeu à toi (avec terrier.txt et vignette.png), sous-dossiers compris
 #   local/C/WHDLoad     WHDLoad, pour les jeux installés (lancer=WHDLoad Jeu.slave PRELOAD)
@@ -15,17 +17,19 @@ mkdir -p $B dist; rm -f "$HDF"
 # le décor est livré (scene.png) ; scene.py le refait (il faut python3-cairocffi)
 [ -f $T/scene.png ] && cp $T/scene.png $B/scene.png || python3 $T/scene.py $B/scene.png
 python3 -W ignore tools/fa_conv.py $B/scene.png -o $B/scene.fai --couleurs 112 >/dev/null
-xdftool "$HDF" create size=$TAILLE + format "Terrier" ffs + makedir s + makedir Jeux >/dev/null
-printf 'terrier\n' > $B/startup
+xdftool "$HDF" create size=$TAILLE + format "Terrier" ffs + makedir s + makedir Jeux + makedir Devs >/dev/null
+printf 'terrier >NIL:\n' > $B/startup
 w() { xdftool "$HDF" write "$1" "$2" >/dev/null; }
 w $B/startup s/startup-sequence
 w build/06_terrier/terrier terrier
 w data/police.faf police.faf
 w $B/scene.fai scene.fai
+# serial.device (pas dans la ROM 3.1) : celui de TA THEA, pour fa_link (jamais publié)
+if [ -f build/serial.device ]; then w build/serial.device Devs/serial.device
+else echo "  (build/serial.device absent : fa_link ne pourra pas ouvrir le port série)"; fi
 if [ -f "$RAMSES/data/ramses.mod" ]; then w "$RAMSES/data/ramses.mod" musique.mod; else w data/demo.mod musique.mod; fi
 for d in $T/entrees/*/; do
     n=$(basename "$d"); J=Jeux/$n
-    case $n in ramses) [ -x "$RAMSES/build/ramses" ] || { echo "  ($n ignoré : $RAMSES/build/ramses absent)"; continue; } ;; esac
     xdftool "$HDF" makedir $J >/dev/null
     w "$d/terrier.txt" $J/terrier.txt
     if [ -f "$d/vignette.png" ]; then
@@ -33,15 +37,9 @@ for d in $T/entrees/*/; do
         w $B/$n.fai $J/vignette.fai
     fi
     case $n in
-      ramses)  w "$RAMSES/build/ramses" $J/ramses; xdftool "$HDF" makedir $J/data >/dev/null
-               for f in "$RAMSES"/data/*; do case $(basename "$f") in LISEZMOI.txt) ;; *) w "$f" $J/data/$(basename "$f") ;; esac; done ;;
-      hello)   w build/05_hello/hello $J/hello; w data/police.faf $J/police.faf ;;
-      ecran)   w build/01_ecran/ecran $J/ecran ;;
-      bobs)    w build/02_bobs/bobs $J/bobs ;;
-      sprites) w build/03_sprites/sprites $J/sprites; w data/police.faf $J/police.faf ;;
-      son)     w build/04_son/son $J/son; for f in police.faf demo.mod demo.fsb; do w data/$f $J/$f; done ;;
+      fa_link) w build/fa_link $J/fa_link ;;
       *)       # entrée ajoutée à la main : tout le contenu du dossier
-               for f in "$d"*; do b=$(basename "$f"); case $b in terrier.txt|vignette.png) ;; *) [ -f "$f" ] && w "$f" $J/$b ;; esac; done ;;
+               for f in "$d"*; do b=$(basename "$f"); case $b in terrier.txt|vignette.png|*.py) ;; *) [ -f "$f" ] && w "$f" $J/$b ;; esac; done ;;
     esac
     echo "  Jeux/$n"
 done
