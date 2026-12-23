@@ -17,20 +17,31 @@ mkdir -p $B dist; rm -f "$HDF"
 # le décor est livré (scene.png) ; scene.py le refait (il faut python3-cairocffi)
 [ -f $T/scene.png ] && cp $T/scene.png $B/scene.png || python3 $T/scene.py $B/scene.png
 python3 -W ignore tools/fa_conv.py $B/scene.png -o $B/scene.fai --couleurs 112 >/dev/null
-xdftool "$HDF" create size=$TAILLE + format "Terrier" ffs + makedir s + makedir Jeux + makedir Devs >/dev/null
+# PART=1 (make terrier-nanomig) : image RDB (un disque entier, partition DH0), pour NanoMig/MiSTer
+if [ "$PART" = 1 ]; then
+    rdbtool "$HDF" create size=$TAILLE + init + add size=100% name=DH0 dostype=0x444f5301 bootable=1 >/dev/null
+    X="xdftool $HDF open part=DH0"
+    $X + format "Terrier" ffs + makedir s + makedir Jeux + makedir Devs >/dev/null
+else
+    X="xdftool $HDF"
+    $X create size=$TAILLE + format "Terrier" ffs + makedir s + makedir Jeux + makedir Devs >/dev/null
+fi
 printf 'terrier >NIL:\n' > $B/startup
-w() { xdftool "$HDF" write "$1" "$2" >/dev/null; }
+w() { $X + write "$1" "$2" >/dev/null; }
 w $B/startup s/startup-sequence
 w build/06_terrier/terrier terrier
 w data/police.faf police.faf
 w $B/scene.fai scene.fai
 # serial.device (pas dans la ROM 3.1) : celui de TA THEA, pour fa_link (jamais publié)
-if [ -f build/serial.device ]; then w build/serial.device Devs/serial.device
+if [ "$SANS_LINK" = 1 ]; then :
+elif [ -f build/serial.device ]; then w build/serial.device Devs/serial.device
 else echo "  (build/serial.device absent : fa_link ne pourra pas ouvrir le port série)"; fi
 if [ -f "$RAMSES/data/ramses.mod" ]; then w "$RAMSES/data/ramses.mod" musique.mod; else w data/demo.mod musique.mod; fi
 for d in $T/entrees/*/; do
     n=$(basename "$d"); J=Jeux/$n
-    xdftool "$HDF" makedir $J >/dev/null
+    # SANS_LINK=1 : pas de fa_link (NanoMig n'a pas de vrai port série)
+    [ "$n" = fa_link ] && [ "$SANS_LINK" = 1 ] && continue
+    $X + makedir $J >/dev/null
     w "$d/terrier.txt" $J/terrier.txt
     if [ -f "$d/vignette.png" ]; then
         python3 -W ignore tools/fa_conv.py "$d/vignette.png" -o $B/$n.fai --couleurs 128 >/dev/null
@@ -46,7 +57,7 @@ done
 # local/ : tout, sous-dossiers compris ; les vignette.png deviennent vignette.fai
 if [ -d $T/local ]; then
     ( cd $T/local && find . -mindepth 1 -type d | sort ) | while read -r r; do
-        xdftool "$HDF" makedir "${r#./}" >/dev/null 2>&1 || true
+        $X + makedir "${r#./}" >/dev/null 2>&1 || true
     done
     ( cd $T/local && find . -type f | sort ) | while read -r r; do
         r=${r#./}
@@ -58,4 +69,4 @@ if [ -d $T/local ]; then
     done
     echo "  local/ : $(cd $T/local && find . -type f | wc -l) fichiers"
 fi
-xdftool "$HDF" info | head -2
+$X + info | head -2

@@ -153,3 +153,14 @@ le Terrier et fa_link (en fenêtre, quitté par Tir) ; les jeux vivent dans `Gam
 (`make cle-programmes`, ou par le câble depuis fa_link), jeux WHDLoad compris (`make terrier-whd`).
 `make ranger-cle` range Games/. Guide : `doc/FanouAGA_Le_Terrier_ranger_et_ajouter.pdf`. Voir
 `examples/06_terrier/LisezMoi.txt` pour y ajouter ses programmes ou ses jeux WHDLoad.
+
+### Le Terrier sur NanoMig (Tang Nano 20K)
+
+Le même Terrier tourne sur l'Amiga FPGA [NanoMig](https://github.com/MiSTle-Dev/NanoMig) (core AGA).
+`make terrier-nanomig CLE=/media/fanou/A1200` fabrique `dist/dh0.hdf`, un disque dur autonome qui
+contient le menu, WHDLoad et **tous les jeux** de `Games/Terrier` de la clé ; `make nanomig-sd SD=...`
+le copie à la racine de la carte SD, que NanoMig monte en DH0: au démarrage. Un jeu de plus :
+`make nanomig-ajouter JEU=~/amiga/mesjeux/OutRun`. Le Workbench de la THEA (`WB=...`) peut être rangé
+sur le même disque et lancé depuis le Terrier. Les vieux jeux qui prennent toute la machine
+(Turrican) se lancent avec `propre=oui` : le Terrier redémarre l'Amiga avant.
+Guide : `doc/FanouAGA_NanoMig_Tang_Nano_20K.pdf`.

@@ -1,0 +1,9 @@
+titre=Workbench 3.1
+court=Workbench
+ligne=Le Workbench de la
+ligne=THEA, rangé sur le
+ligne=disque du Terrier.
+ligne=Reset : retour.
+lancer=Terrier:Workbench/C/Execute wb-depart
+ordre=90
+quitter=oui

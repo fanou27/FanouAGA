@@ -217,6 +217,23 @@ amiberry: terrier-hdf
 	@[ -d build/terrier-cle ] || $(MAKE) terrier-programmes
 	SERIE=$(SERIE) bash tools/amiberry_terrier.sh
 
+# Le Terrier sur NanoMig (Tang Nano 20K) : tout dans un disque dur dh0.hdf (voir tools/terrier_nanomig.sh)
+#   make terrier-nanomig CLE=/media/fanou/A1200    reprend tous les jeux de Games/Terrier de la clé
+#   make terrier-nanomig                           sinon Ramsès, la Crypte et les exemples
+#   make nanomig-ajouter JEU=~/amiga/mesjeux/OutRun
+#   make nanomig-sd SD=/media/fanou/XXXX           copie dist/dh0.hdf à la racine de la carte SD
+NANO_TAILLE ?= 256M
+PLUS ?= examples/06_terrier/nanomig/Workbench
+WB ?= $(HOME)/amiga/thea/wb-nano.hdf
+terrier-nanomig: all
+	@[ -d build/terrier-cle ] || $(MAKE) terrier-programmes
+	CLE="$(CLE)" JEUX="$(JEUX)" PLUS="$(PLUS)" WB="$(WB)" RAMSES=$(RAMSES) NANO_TAILLE=$(NANO_TAILLE) bash tools/terrier_nanomig.sh
+nanomig-ajouter:
+	bash tools/terrier_nanomig.sh ajouter "$(JEU)"
+nanomig-sd:
+	@test -n "$(SD)" -a -d "$(SD)" || { echo "Carte SD introuvable : make nanomig-sd SD=/media/fanou/..."; exit 1; }
+	cp dist/dh0.hdf "$(SD)/dh0.hdf" && sync && echo "dh0.hdf copié sur $(SD) : tu peux retirer la carte."
+
 # Ranger Games/ de la clé (voir tools/ranger_cle.sh) : d'abord voir, puis faire
 #   make ranger-cle CLE=/media/fanou/A1200          montre ce qui serait déplacé
 #   make ranger-cle CLE=/media/fanou/A1200 OUI=1    déplace (rien n'est effacé)
@@ -288,7 +305,7 @@ send-games:
 	@test -n "$(FICHIER)" || { echo "make send-games FICHIER=chemin/du/fichier"; exit 1; }
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(FICHIER)=GAMES:$(notdir $(FICHIER))
 
-.PHONY: send-games send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean
+.PHONY: send-games send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean terrier-nanomig nanomig-ajouter nanomig-sd
 
 # Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
 VERSION := $(shell cat VERSION)

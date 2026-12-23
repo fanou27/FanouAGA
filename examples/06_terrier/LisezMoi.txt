@@ -83,3 +83,16 @@ depuis tes disquettes avec son kit « ...Install ») :
 Ce que Le Terrier ne sait pas faire : lancer une image .adf brute (un programme Amiga ne
 peut pas changer la disquette de l'émulateur). Pour les .adf et .m3u, le carrousel de la
 THEA les lance très bien.
+
+LE TERRIER SUR NANOMIG (Tang Nano 20K, 0.9.3)
+  make terrier-nanomig CLE=/media/fanou/A1200   -> dist/dh0.hdf (tous les jeux de Games/Terrier)
+  make nanomig-ajouter JEU=~/amiga/mesjeux/X    ajoute un jeu dans dist/dh0.hdf
+  make nanomig-sd SD=/media/fanou/XXXX          copie dh0.hdf à la racine de la carte SD
+  Menu F12 de NanoMig : System > Chipmem 2 MB, Storage > Floppy DF0 = No Disk, Harddisk DH0 = dh0.hdf,
+  puis Reset. Pas de fa_link sur la Nano : pour changer un jeu, refaire l'image et la recopier.
+
+VIEUX JEUX QUI PRENNENT LA MACHINE (0.9.4)
+  propre=oui dans terrier.txt : le Terrier redémarre l'Amiga et lance le jeu au démarrage,
+  sur une machine « neuve » (sinon, par exemple, les sprites de Turrican sortent noirs).
+  Retour au Terrier : Reset.
+  quitter=oui : pareil, puis le Terrier s'arrête (entrée Workbench de la Nano, voir wb-depart).

@@ -1,5 +1,42 @@
 # Historique de FanouAGA
 
+## 0.9.4 (23 décembre 2026) - Les vieux jeux depuis le Terrier
+
+- **`propre=oui`** dans `terrier.txt` : pour un jeu qui prend toute la machine (Turrican), le
+  Terrier note le jeu dans `S:Terrier-suivant`, vide le disque (FLUSH + INHIBIT) et redémarre
+  l'Amiga ; au démarrage, il lance ce jeu avant d'ouvrir quoi que ce soit. Sans cela, des
+  registres AGA gardaient les réglages du Terrier et les sprites de Turrican sortaient noirs.
+  Le fichier est effacé avant le lancement : un Reset ramène au Terrier.
+- **`quitter=oui`** : pareil, et le Terrier s'arrête ensuite. Sert à l'entrée **Workbench** de la
+  Nano : `System:C/Execute wb-depart` fait les Assign vers le disque System: (second disque dur,
+  partition renommée WB0) et exécute son Startup-Sequence.
+- `fa_quit()` remet aussi BPLCON2, BPLCON3 et BPLCON4 aux valeurs de démarrage de l'AGA, et le
+  Terrier les force encore juste avant un jeu `propre=oui` (NanoMig ne les remet pas au redémarrage).
+- **NanoMig : le Workbench sur le même disque que le Terrier.** NanoMig ne montait pas le second
+  disque dur ; `make terrier-nanomig` copie maintenant le contenu de `WB=` (par défaut
+  `~/amiga/thea/wb-nano.hdf`, le Workbench de la THEA sans pilote RTG) dans `Workbench/` de
+  `dh0.hdf`, avec l'icône du disque et un tiroir Workbench. L'entrée
+  `examples/06_terrier/nanomig/Workbench` (`PLUS=`) le lance : Assign vers `Terrier:Workbench`
+  (et `System:`, que demande le fond d'écran), puis son Startup-Sequence.
+- `make terrier-nanomig` : s'arrête si la clé `CLE=` est absente (au lieu de prendre d'autres jeux),
+  laisse de côté les exemples de la bibliothèque (`SANS=`), image de 256 Mo par défaut.
+- Essayé : Turrican (version disque dur corrigée AGA) dans FS-UAE, sur la THEA1200 et sur la Tang
+  Nano 20K ; le Workbench lancé depuis le Terrier sur la Nano.
+
+## 0.9.3 (23 décembre 2026) - Le Terrier sur NanoMig (Tang Nano 20K)
+
+- **`make terrier-nanomig`** (`tools/terrier_nanomig.sh`) : le Terrier sur l'Amiga FPGA NanoMig, dans
+  un disque dur **`dist/dh0.hdf`** autonome (image RDB, partition DH0 amorçable, FFS de la ROM) : le
+  menu, WHDLoad et les Kickstarts de `local/`, et **tous les jeux dans `Jeux/`**, pris dans
+  `Games/Terrier` de la clé (`CLE=...`) ou, sinon, dans `build/terrier-cle`. Pas de fa_link ni de
+  serial.device (pas de vrai port série sur la Nano).
+- **`make nanomig-ajouter JEU=dossier`** ajoute ou remplace un jeu dans l'image ; **`make nanomig-sd
+  SD=...`** la copie à la racine de la carte SD (NanoMig monte `dh0.hdf` tout seul).
+- `fabriquer.sh` : `PART=1` (image RDB) et `SANS_LINK=1`.
+- Essayé : dh0.hdf en IDE dans FS-UAE (A1200, Kickstart 3.1) ; FanouHello et Ramsès sur la vraie
+  Tang Nano 20K (NanoMig v0.22 AGA, 2 Mo de chip).
+- Doc : `doc/FanouAGA_NanoMig_Tang_Nano_20K.pdf`.
+
 ## 0.9.2 (22 décembre 2026) - Les jeux WHDLoad dans le Terrier
 
 - **Jeux WHDLoad** (installés, y compris sur plusieurs disquettes) lancés depuis le Terrier :

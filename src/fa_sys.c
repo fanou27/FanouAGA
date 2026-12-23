@@ -191,6 +191,12 @@ void fa_quit(void)
         vbr[VECT_NIVEAU2] = anc_niveau2;
         vbr[VECT_NIVEAU3] = anc_niveau3;
         FA_REG(FA_FMODE)  = 0;
+        /* 0.9.4 : BPLCON3/4 aux valeurs de démarrage de l'AGA. Sinon le programme lancé
+           ensuite (un jeu OCS comme Turrican) garde nos sprites en couleurs 240-255 :
+           ses sprites sortent tout noirs. Le copper du système ne les remet pas. */
+        FA_REG(FA_BPLCON3) = 0x0c00;
+        FA_REG(FA_BPLCON4) = 0x0011;
+        FA_REG(FA_BPLCON2) = 0x0024;                /* sans KILLEHB : l'Extra Half-Brite revient */
         FA_REG32(FA_COP1LC) = (ULONG)GfxBase->copinit;
         FA_REG(FA_COPJMP1) = 0;
         FA_REG(FA_ADKCON) = 0x7fff;

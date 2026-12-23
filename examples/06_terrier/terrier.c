@@ -12,6 +12,8 @@
  *     ligne=Une ligne de description (4 au plus, 146 pixels : ~20 caractères)
  *     lancer=ramses                 (commande AmigaDOS, lancée DANS ce dossier)
  *     ordre=10                      (place dans la liste, facultatif)
+ *     propre=oui                    (0.9.4 : redémarre l'Amiga avant, pour les vieux jeux)
+ *     quitter=oui                   (0.9.4 : idem, et le Terrier s'arrête après : Workbench)
  *     fenetre=oui                   (0.9.1 : le programme écrit dans une fenêtre CON: ;
  *                                    le rideau passe derrière, comme pour fa_link)
  * et, s'il veut, vignette.fai (fa_conv.py --couleurs 128 --largeur 144 --hauteur 80).
@@ -71,6 +73,8 @@ typedef struct {
     char      lancer[160];
     int       ordre;
     int       fenetre;                      /* fenetre=oui : le programme écrit dans une fenêtre */
+    int       propre;                       /* propre=oui : redémarrer l'Amiga avant de lancer */
+    int       quitter;                      /* quitter=oui : le Terrier s'arrête après (Workbench) */
     fa_image *vign;
 } entree;
 
@@ -188,6 +192,8 @@ static void lire_entree(const char *racine, const char *nom)
         else if (!strcmp(l, "lancer")) strncpy(e->lancer, v, sizeof e->lancer - 1);
         else if (!strcmp(l, "ordre"))  e->ordre = atoi(v);
         else if (!strcmp(l, "fenetre")) e->fenetre = (v[0] == 'o' || v[0] == 'O' || v[0] == '1');
+        else if (!strcmp(l, "propre"))  e->propre  = (v[0] == 'o' || v[0] == 'O' || v[0] == '1');
+        else if (!strcmp(l, "quitter")) e->quitter = e->propre = (v[0] == 'o' || v[0] == 'O' || v[0] == '1');
         else if (!strcmp(l, "ligne") && e->nl < NLIGNES) strncpy(e->ligne[e->nl++], v, 47);
     }
     fclose(f);
@@ -321,10 +327,80 @@ static void montrer(void)
     for (i = 128; i < 256; i++) fa_pal_color(i, pal[i]);
 }
 
+/* 0.9.4 - propre=oui : un vieux jeu qui prend la machine (Turrican...) suppose un Amiga
+   tout juste allumé. Après le Terrier, des registres AGA gardent nos réglages et ses
+   sprites sortent noirs. On note le jeu dans S:Terrier-suivant et on redémarre :
+   au démarrage suivant, le Terrier lance ce jeu avant d'ouvrir quoi que ce soit. */
+#define SUIVANT "S:Terrier-suivant"
+static void lancer_propre(const entree *e)
+{
+    BPTR f;
+    char t[300];
+    fa_pal_fade_out(20);
+    fa_quit();
+    sprintf(t, "%s\n%s\n%s\n", e->dossier, e->lancer, e->quitter ? "quitter" : "");
+    f = Open((STRPTR)SUIVANT, MODE_NEWFILE);
+    if (!f) { printf("Terrier : impossible d'écrire %s\n", SUIVANT); return; }
+    Write(f, t, (LONG)strlen(t));
+    Close(f);
+    /* Avant de redémarrer, le disque doit être à jour, sinon il revient « not validated »
+       et rien ne peut s'y écrire. ACTION_FLUSH puis ACTION_INHIBIT : FFS écrit tout. */
+    {
+        BPTR l = Lock((STRPTR)"S:", ACCESS_READ);
+        if (l) {
+            struct MsgPort *port = ((struct FileLock *)BADDR(l))->fl_Task;
+            UnLock(l);
+            DoPkt(port, ACTION_FLUSH, 0, 0, 0, 0, 0);
+            DoPkt(port, ACTION_INHIBIT, DOSTRUE, 0, 0, 0, 0);
+        }
+    }
+    Delay(10);
+    ColdReboot();
+}
+
+/* au démarrage : un jeu attend ? on le lance tout de suite, sur un Amiga encore neuf */
+static int suivant(void)                       /* 1 : le Terrier doit s'arrêter */
+{
+    BPTR f, l, avant;
+    char t[300], *cmd, *fin;
+    int q;
+    LONG n;
+    struct Process *moi = (struct Process *)FindTask(NULL);
+    APTR ancien = moi->pr_WindowPtr;
+    moi->pr_WindowPtr = (APTR)-1;               /* pas de requête si S: manque */
+    f = Open((STRPTR)SUIVANT, MODE_OLDFILE);
+    moi->pr_WindowPtr = ancien;
+    if (!f) return 0;
+    n = Read(f, t, sizeof t - 1);
+    Close(f);
+    DeleteFile((STRPTR)SUIVANT);                /* d'abord : un Reset ramène au Terrier */
+    if (n <= 0) return 0;
+    t[n] = 0;
+    cmd = strchr(t, '\n');
+    if (!cmd) return 0;
+    *cmd++ = 0;
+    fin = strchr(cmd, '\n');
+    if (fin) *fin++ = 0;
+    q = (fin && !strncmp(fin, "quitter", 7));
+    if (!(l = Lock((STRPTR)t, ACCESS_READ))) return 0;
+    avant = CurrentDir(l);
+    /* Les registres AGA comme sur un A1200 réel à l'allumage : sur NanoMig, un
+       redémarrage ne les remet pas tous (les sprites de Turrican restaient noirs). */
+    *(volatile UWORD *)0xDFF1FC = 0x0000;       /* FMODE   */
+    *(volatile UWORD *)0xDFF106 = 0x0C00;       /* BPLCON3 */
+    *(volatile UWORD *)0xDFF10C = 0x0011;       /* BPLCON4 */
+    *(volatile UWORD *)0xDFF104 = 0x0024;       /* BPLCON2 */
+    SystemTagList((STRPTR)cmd, NULL);
+    CurrentDir(avant);
+    UnLock(l);
+    return q;
+}
+
 static void lancer(const entree *e)
 {
     BPTR l, avant;
     LONG r;
+    if (e->propre) { lancer_propre(e); return; }
     fa_pal_fade_out(20);
     fa_quit();                                  /* l'Amiga est au programme lancé */
     bases_terrier();
@@ -370,6 +446,7 @@ int main(void)
     printf("Le Terrier (FanouAGA %s)\n", FA_VERSION);
     assigner("ENV", "RAM:Env");
     assigner("T", "RAM:T");
+    if (suivant()) return 0;                    /* le Workbench a pris la suite */
     rideau_ouvrir();
     chercher();
     for (;;) {
