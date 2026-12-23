@@ -204,6 +204,19 @@ envoyer-programmes: terrier-programmes
 terrier-whd:
 	python3 tools/terrier_whd.py "$(LHA)" $(if $(TITRE),--titre "$(TITRE)",)
 
+# Le Terrier dans Amiberry sur le PC (même émulateur que la THEA) : voir tools/amiberry_terrier.sh
+#   make amiberry-installer     télécharge l'AppImage x86_64 dans ~/Applications/
+#   make amiberry               lance le Terrier (jeux : Games/Terrier de la clé, sinon build/terrier-cle)
+#   make amiberry SERIE=1       + port série en TCP : make terrier-envoyer ... FA_PORT=socket://localhost:1234
+amiberry-installer:
+	@mkdir -p $(HOME)/Applications
+	cd $(HOME)/Applications && gh release download -R BlitterStudio/amiberry -p '*x86_64.AppImage' --clobber
+	chmod +x $(HOME)/Applications/Amiberry*x86_64.AppImage
+	@ls -l $(HOME)/Applications/Amiberry*x86_64.AppImage
+amiberry: terrier-hdf
+	@[ -d build/terrier-cle ] || $(MAKE) terrier-programmes
+	SERIE=$(SERIE) bash tools/amiberry_terrier.sh
+
 # Ranger Games/ de la clé (voir tools/ranger_cle.sh) : d'abord voir, puis faire
 #   make ranger-cle CLE=/media/fanou/A1200          montre ce qui serait déplacé
 #   make ranger-cle CLE=/media/fanou/A1200 OUI=1    déplace (rien n'est effacé)

@@ -69,7 +69,21 @@ class Lien:
         self.tranche, self.pause = tranche, pause
         self.debut = True      # fa_link >= 1.5 : plus de $7E en tête (voir emballer)
         # pas de XON/XOFF : chaque trame attend son accusé, l'Amiga n'est jamais débordé
-        self.s = serial.Serial(port, vitesse, timeout=0.2, xonxoff=False)
+        # serial_for_url : un vrai port (/dev/ttyUSB0) ou le port série TCP d'Amiberry
+        # (socket://localhost:1234, voir make amiberry SERIE=1)
+        # Le port TCP d'Amiberry n'existe parfois qu'une fois fa_link lancé : on réessaie la
+        # connexion pendant FA_ESSAIS secondes (10 par défaut).
+        essais = int(os.environ.get("FA_ESSAIS", "10"))
+        for i in range(essais):
+            try:
+                self.s = serial.serial_for_url(port, baudrate=vitesse, timeout=0.2, xonxoff=False)
+                break
+            except serial.SerialException as e:
+                if i == essais - 1:
+                    sys.exit(f"fa_send : impossible d'ouvrir {port} ({e})")
+                if i == 0:
+                    print(f"fa_send : {port} pas encore prêt, j'attends (lance fa_link)...", flush=True)
+                time.sleep(1)
         self.s.reset_input_buffer()
 
     def ecrire(self, octets):

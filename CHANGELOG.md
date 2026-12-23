@@ -14,6 +14,10 @@
   trouve le `.slave` et écrit `terrier.txt` ; il ne reste qu'à faire `make terrier-ajouter`.
 - Essayé : WHDLoad 20.1 dans FS-UAE (Kickstart 3.0), et **OutRun AGA** sur la vraie THEA1200.
 - Doc : `doc/FanouAGA_Le_Terrier_ranger_et_ajouter.pdf`.
+- **`make amiberry`** (`tools/amiberry_terrier.sh`) : le Terrier dans Amiberry sur le PC, réglages de la
+  THEA (A1200 AGA, 2 Mo chip + 8 Mo fast) en 50 Hz, sans JIT ni fast copper ; `make amiberry-installer`
+  télécharge l'AppImage ; `SERIE=1` met le port série de l'Amiga en TCP (1234) et fa_send s'y relie
+  (`FA_PORT=socket://localhost:1234`, fa_send ouvre maintenant aussi les adresses `socket://`).
 
 ## 0.9.1 (22 décembre 2026) - Le Terrier rangé, fa_link dedans
 
