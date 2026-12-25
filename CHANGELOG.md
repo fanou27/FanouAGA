@@ -1,5 +1,15 @@
 # Historique de FanouAGA
 
+## 0.13.0 (25 décembre 2026) - Les sprites multiplexés
+
+- **`fa_spmux`** (nouveau) : beaucoup de petits objets sur les 2 sprites d'une paire, non attachés
+  (3 couleurs chacun) : après les lignes d'un objet, de nouveaux mots de contrôle replacent le
+  sprite plus bas. 2 objets au plus sur les mêmes lignes, autant qu'on veut l'un sous l'autre ;
+  listes en double tampon, données au copper pour la trame suivante. Rien à dessiner ni à
+  effacer dans l'écran : idéal pour les balles d'un shoot'em up. API : `fa_spmux_init`,
+  `fa_spmux_begin`, `fa_spmux_add` (y croissants ; rend 0 si aucun sprite n'est libre),
+  `fa_spmux_end`. Couleurs : banque + 4n + 1 à 3 (paire 2 : 249 à 251).
+
 ## 0.12.0 (25 décembre 2026) - Les BOBs d'un shoot'em up
 
 - **`fa_bobs`** (nouveau) : les objets animés d'un jeu (ennemis, explosions, capsules), dessinés au
