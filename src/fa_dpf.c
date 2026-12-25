@@ -53,6 +53,11 @@ static UWORD *ref_mod[FA_DPF_BANDES];    /* BPL2MOD sur la dernière ligne avant
 static UWORD *ref_coul;                  /* 1re valeur COLOR00 du dégradé ; ref_coul_pas mots plus loin la suivante */
 static UWORD *ref_ligne[320];            /* adresse de la valeur COLOR00 de chaque ligne */
 static ULONG pos[FA_DPF_BANDES];
+#define MAX_BPAL 32
+static UWORD *ref_bpal[MAX_BPAL];         /* 15 valeurs COLORxx (17 à 31) par bande de palette */
+static UWORD nbpal;
+static UWORD fetch, marge;                /* octets lus par ligne et par plan, marge cachée de PF1 (octets) */
+#define DDFSTOP_FIXE 0x00B8
 static ULONG periode;                    /* 4 x L, en quarts de pixel */
 
 static UWORD con1_pf2(UWORD d)            /* décalage fin de PF2 (0..255 quarts) dans BPLCON1, PF1 = 0 */
@@ -71,30 +76,35 @@ int fa_dpf_open(const fa_dpf_conf *cf)
     if (cf->pf2_largeur < 32 || (cf->pf2_largeur & 31)) return 0;
     conf = *cf;
     conf.bande[0] = 0;
-
-    /* PF1 : deux tampons 352 x hauteur, 4 plans entrelacés */
-    t1 = (ULONG)(PF1_LARGEUR / 8) * 4 * conf.hauteur;
-    mem = (UBYTE *)fa_alloc_chip(t1 * 2);
-    if (!mem) return 0;
-    for (i = 0; i < 2; i++) {
-        pf1[i].planes = mem + t1 * i;
-        pf1[i].width = PF1_LARGEUR;
-        pf1[i].height = conf.hauteur;
-        pf1[i].depth = 4;
-        pf1[i].rowbytes = PF1_LARGEUR / 8;
-        pf1[i].modulo = (PF1_LARGEUR / 8) * 4;
+    {
+        UWORD l1 = conf.fixe ? FA_DPF_LARGEUR + FA_DPF_MARGE_FIXE : PF1_LARGEUR;
+        fetch = conf.fixe ? FA_DPF_LARGEUR / 8 : FETCH;
+        marge = conf.fixe ? FA_DPF_MARGE_FIXE / 8 : 0;
+        if (conf.fixe) conf.nbandes = 1;
+        /* PF1 : deux tampons, 4 plans entrelacés */
+        t1 = (ULONG)(l1 / 8) * 4 * conf.hauteur;
+        mem = (UBYTE *)fa_alloc_chip(t1 * 2);
+        if (!mem) return 0;
+        for (i = 0; i < 2; i++) {
+            pf1[i].planes = mem + t1 * i;
+            pf1[i].width = l1;
+            pf1[i].height = conf.hauteur;
+            pf1[i].depth = 4;
+            pf1[i].rowbytes = (UWORD)(l1 / 8);
+            pf1[i].modulo = (UWORD)((l1 / 8) * 4);
+        }
     }
-    /* PF2 : L + 352 pixels */
-    rb2 = (UWORD)((conf.pf2_largeur + PF1_LARGEUR) / 8);
+    /* PF2 : L + 352 pixels (défilement), ou L (fixe) */
+    rb2 = (UWORD)((conf.pf2_largeur + (conf.fixe ? 0 : PF1_LARGEUR)) / 8);
     t2 = (ULONG)rb2 * 4 * conf.hauteur;
     pf2.planes = (UBYTE *)fa_alloc_chip(t2);
     if (!pf2.planes) return 0;
-    pf2.width = (UWORD)(conf.pf2_largeur + PF1_LARGEUR);
+    pf2.width = (UWORD)(rb2 * 8);
     pf2.height = conf.hauteur;
     pf2.depth = 4;
     pf2.rowbytes = rb2;
     pf2.modulo = (UWORD)(rb2 * 4);
-    mod2 = (UWORD)(rb2 * 4 - FETCH);
+    mod2 = (UWORD)(rb2 * 4 - fetch);
     periode = (ULONG)conf.pf2_largeur * 4;
 
     /* listes des tampons : 4 pointeurs (plans 1, 3, 5, 7) + le saut */
@@ -103,7 +113,7 @@ int fa_dpf_open(const fa_dpf_conf *cf)
         if (!liste[i]) return 0;
         fa_cop_begin(&c, liste[i], 4 * 4 + 4 + 2);
         for (p = 0; p < 4; p++) {
-            ULONG a = (ULONG)(pf1[i].planes + p * pf1[i].rowbytes);
+            ULONG a = (ULONG)(pf1[i].planes + marge + p * pf1[i].rowbytes);
             fa_cop_move(&c, (UWORD)(FA_BPL1PTH + p * 8), (UWORD)(a >> 16));
             fa_cop_move(&c, (UWORD)(FA_BPL1PTH + p * 8 + 2), (UWORD)(a & 0xffff));
         }
@@ -112,7 +122,9 @@ int fa_dpf_open(const fa_dpf_conf *cf)
     }
 
     /* liste commune */
-    mots = (UWORD)(120 + fa__pal_words(256) + conf.hauteur * 4 + conf.nbandes * 12);
+    nbpal = (UWORD)(conf.fixe && conf.pal_lignes ? (conf.hauteur + conf.pal_lignes - 1) / conf.pal_lignes : 1);
+    if (nbpal > MAX_BPAL) nbpal = MAX_BPAL;
+    mots = (UWORD)(120 + fa__pal_words(256) + conf.hauteur * 4 + conf.nbandes * 12 + nbpal * 34);
     commune = fa_cop_alloc(mots);
     if (!commune) return 0;
     fa_cop_begin(&c, commune, mots);
@@ -121,16 +133,16 @@ int fa_dpf_open(const fa_dpf_conf *cf)
         for (i = 0; i < 16; i++) fa_cop_move(&c, (UWORD)(FA_SPR0PTH + i * 2), 0);
         fa__spr_pointers_at(ps);
     }
-    fa_cop_move(&c, FA_FMODE, 0x000D);   /* plans en 32 bits, sprites en 64 */
+    fa_cop_move(&c, FA_FMODE, conf.fixe ? 0x000F : 0x000D);   /* plans en 64 (fixe) ou 32 bits, sprites en 64 */
     fa_cop_move(&c, FA_BPLCON0, 0x0611);           /* 8 plans (BPU3), DPF, COLOR, ECSENA */
     fa_cop_move(&c, FA_BPLCON1, 0x0000);
     fa_cop_move(&c, FA_BPLCON2, 0x0224);           /* PF1 devant PF2, sprites devant tout ; KILLEHB */
     fa__spr_bank_at(fa_cop_move_ref(&c, FA_BPLCON4, 0x00FF));
     fa_cop_move(&c, FA_DIWSTRT, (UWORD)((LIGNE_HAUT << 8) | COLONNE_GAUCHE));
     fa_cop_move(&c, FA_DIWSTOP, (UWORD)((((LIGNE_HAUT + conf.hauteur) & 0xff) << 8) | ((COLONNE_GAUCHE + FA_DPF_LARGEUR) & 0xff)));
-    fa_cop_move(&c, FA_DDFSTRT, 0x0028);
-    fa_cop_move(&c, FA_DDFSTOP, 0x00C8);
-    fa_cop_move(&c, FA_BPL1MOD, (UWORD)(pf1[0].modulo - FETCH));
+    fa_cop_move(&c, FA_DDFSTRT, conf.fixe ? 0x0038 : 0x0028);
+    fa_cop_move(&c, FA_DDFSTOP, conf.fixe ? DDFSTOP_FIXE : 0x00C8);
+    fa_cop_move(&c, FA_BPL1MOD, (UWORD)(pf1[0].modulo - fetch));
     fa_cop_move(&c, FA_BPL2MOD, mod2);
     fa_cop_wait(&c, LIGNE_PALETTE);
     fa__pal_build(c.pos, 256);
@@ -148,9 +160,17 @@ int fa_dpf_open(const fa_dpf_conf *cf)
     memset(ref_ligne, 0, sizeof(ref_ligne));
 
     /* ligne par ligne : seulement là où il se passe quelque chose */
+    for (b = 0; b < MAX_BPAL; b++) ref_bpal[b] = NULL;
     for (y = 0; y < conf.hauteur; y++) {
         int attendu = 0;
         ligne = (UWORD)(LIGNE_HAUT + y);
+        /* bande de palette de PF2 : ses 15 couleurs, écrites à la fin de la ligne d'avant
+           (pendant le retour du faisceau, hors de l'image) */
+        if (nbpal > 1 && y > 0 && y % conf.pal_lignes == 0 && y / conf.pal_lignes < nbpal) {
+            fa_cop_wait_x(&c, (UWORD)(ligne - 1), 0xDE);
+            ref_bpal[y / conf.pal_lignes] = c.pos + 1;
+            for (i = 1; i < 16; i++) fa_cop_move(&c, (UWORD)(FA_COLOR00 + (FA_DPF_PF2 + i) * 2), 0);
+        }
         if (conf.degrade) {
             fa_cop_wait(&c, ligne); attendu = 1;
             ref_ligne[y] = fa_cop_move_ref(&c, FA_COLOR00, 0);
@@ -179,6 +199,14 @@ int fa_dpf_open(const fa_dpf_conf *cf)
 static void appliquer(void)
 {
     UWORD b, p, d, cprec = 0;
+    if (conf.fixe) {
+        for (p = 0; p < 4; p++) {
+            ULONG a = (ULONG)(pf2.planes + p * pf2.rowbytes);
+            ref_ptr2[p * 4 + 1] = (UWORD)(a >> 16);
+            ref_ptr2[p * 4 + 3] = (UWORD)(a & 0xffff);
+        }
+        return;
+    }
     for (b = 0; b < conf.nbandes; b++) {
         ULONG x = pos[b] % periode;
         UWORD cb = (UWORD)((x + 127) >> 7);        /* bloc de 32 pixels */
@@ -231,6 +259,14 @@ void fa_raster_color(UWORD ligne, ULONG rgb)
     if (ligne >= 320 || !ref_ligne[ligne]) return;
     *ref_ligne[ligne] = (UWORD)((((rgb >> 20) & 15) << 8) | (((rgb >> 12) & 15) << 4) | ((rgb >> 4) & 15));
 }
+
+void fa_dpf_band_color(UWORD b, UWORD i, ULONG rgb)
+{
+    if (b >= nbpal || !ref_bpal[b] || i < 1 || i > 15) return;
+    ref_bpal[b][(i - 1) * 2] = (UWORD)((((rgb >> 20) & 15) << 8) | (((rgb >> 12) & 15) << 4) | ((rgb >> 4) & 15));
+}
+
+UWORD fa_dpf_bands(void) { return nbpal; }
 
 void fa__dpf_oublier(void)
 {

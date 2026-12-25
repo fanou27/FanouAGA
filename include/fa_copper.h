@@ -33,6 +33,7 @@ void   fa_cop_begin(fa_cop_t *c, UWORD *tampon, UWORD nmots);
 void   fa_cop_move(fa_cop_t *c, UWORD registre, UWORD valeur);
 UWORD *fa_cop_move_ref(fa_cop_t *c, UWORD registre, UWORD valeur); /* rend l'adresse de la valeur, pour la changer plus tard */
 void   fa_cop_wait(fa_cop_t *c, UWORD ligne);         /* ligne vidéo, de 0 à 311 en PAL */
+void   fa_cop_wait_x(fa_cop_t *c, UWORD ligne, UWORD x);  /* 0.14.0 : et position horizontale x (pair, <= $E2) */
 void   fa_cop_end(fa_cop_t *c);
 UWORD  fa_cop_used(const fa_cop_t *c);                /* mots écrits */
 

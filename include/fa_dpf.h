@@ -42,6 +42,7 @@
 
 #define FA_DPF_LARGEUR 320      /* largeur visible                              */
 #define FA_DPF_MARGE   32       /* abscisse du premier pixel visible dans PF1   */
+#define FA_DPF_MARGE_FIXE 64    /* la même en mode fixe (lecture 64 bits)       */
 #define FA_DPF_BANDES  8        /* nombre maximal de bandes de défilement       */
 #define FA_DPF_PF2     16       /* première couleur de PF2                      */
 
@@ -51,6 +52,16 @@ typedef struct {
     UWORD nbandes;                 /* 1 à FA_DPF_BANDES                              */
     UWORD bande[FA_DPF_BANDES];    /* ligne de début de chaque bande (bande[0] = 0), croissantes */
     UWORD degrade;                 /* 1 : la couleur 0 se règle ligne par ligne      */
+    /* 0.14.0 : mode FIXE. Le décor ne défile pas : pas de bloc de plus à lire à gauche,
+       donc lecture des plans en 64 bits (deux fois moins d'accès à la mémoire chip pour
+       l'affichage : le processeur et le blitter vont plus vite) et les 4 paires de
+       sprites. PF1 fait 384 pixels (marge cachée de 64 : FA_DPF_MARGE_FIXE), PF2
+       pf2_largeur (320). nbandes et bande[] sont ignorés. */
+    UWORD fixe;
+    /* 0.14.0, mode fixe : toutes les pal_lignes lignes, le copper change les 15 couleurs
+       de PF2 (pendant le retour du faisceau) : un décor de 15 couleurs PAR BANDE, soit
+       des centaines de couleurs sur l'écran. 0 = une seule palette. */
+    UWORD pal_lignes;
 } fa_dpf_conf;
 
 int        fa_dpf_open(const fa_dpf_conf *c);  /* avant fa_init() : mémoire chip et listes copper */
@@ -69,5 +80,9 @@ ULONG fa_scroll_get(UWORD bande);
 /* Couleur du fond (couleur 0) à partir de cette ligne de l'écran (0 = première ligne
    visible). 4 bits par composante dans la liste (l'AGA recopie les bits forts). */
 void  fa_raster_color(UWORD ligne, ULONG rgb);
+/* 0.14.0, mode fixe avec pal_lignes : couleur i (1 à 15) de PF2 dans la bande b
+   (b >= 1 ; la bande 0 prend la palette normale, couleurs 17 à 31). 12 bits. */
+void  fa_dpf_band_color(UWORD bande, UWORD i, ULONG rgb);
+UWORD fa_dpf_bands(void);                      /* nombre de bandes de palette */
 
 #endif

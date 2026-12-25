@@ -1,5 +1,19 @@
 # Historique de FanouAGA
 
+## 0.14.0 (25 décembre 2026) - Le décor fixe en ~270 couleurs
+
+- **`fa_dpf` mode fixe** (`conf.fixe = 1`) : le décor (PF2) ne défile plus ; seules les étoiles
+  et les objets bougent. L'image est lue en 64 bits (FMODE 0x000F : plans et sprites 64 bits),
+  PF1 fait 384 pixels avec une marge cachée de 64 (`FA_DPF_MARGE_FIXE`), PF2 320 pixels.
+- **Palettes par bande** (`conf.pal_lignes`) : toutes les *n* lignes, le copper recharge les
+  15 couleurs du décor (COLOR17 à 31, dans le retour de ligne : `fa_cop_wait_x`). Avec des
+  bandes de 12 lignes, un décor de 216 lignes montre 18 x 15 = 270 couleurs, sous un PF1 et
+  des sprites intacts. API : `fa_dpf_band_color(bande, i, rgb)`, `fa_dpf_bands()`.
+- **`fa_cop_wait_x(c, ligne, x)`** : attente du copper sur une ligne et une colonne.
+- Pourquoi pas HAM8 : HAM8 occupe les 8 plans d'un seul champ (pas de double champ) et chaque
+  pixel dépend de son voisin de gauche : un objet qui bouge par-dessus laisse des franges. Il
+  reste parfait pour une image fixe plein écran (écran titre).
+
 ## 0.13.0 (25 décembre 2026) - Les sprites multiplexés
 
 - **`fa_spmux`** (nouveau) : beaucoup de petits objets sur les 2 sprites d'une paire, non attachés

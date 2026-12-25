@@ -44,7 +44,7 @@ int main(void)
 | `fa_blit` | copies, BOB avec masque (8 plans en une opération), restauration du fond, recopie à travers une silhouette | 0.4.0 |
 | `fa_sprite` | sprites AGA de 64 pixels, paires de 15 couleurs | 0.5.0 |
 | `fa_text` | polices bitmap proportionnelles (accents), `tools/fa_police.py` | 0.5.0 |
-| `fa_dpf` | double playfield AGA : décor défilant derrière (16 couleurs, défilement fin au 1/4 de pixel, bandes de parallaxe, dégradé au Copper), jeu devant en double tampon | 0.10.0 |
+| `fa_dpf` | double playfield AGA : décor défilant derrière (16 couleurs, défilement fin au 1/4 de pixel, bandes de parallaxe, dégradé au Copper), jeu devant en double tampon  ; mode fixe (0.14) : décor immobile, 15 couleurs par bande de lignes (~270 couleurs) | 0.10.0 |
 | `fa_stars` | champs d'étoiles en couches (parallaxe), au processeur | 0.10.0 |
 | `fa_mini` | petits objets (tirs, bonus) au processeur, 8 décalages préparés, plans utilisés seulement | 0.11.0 |
 | `fa_spmux` | petits objets sur 2 sprites matériels multiplexés (balles), rien à effacer | 0.13.0 |

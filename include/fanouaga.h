@@ -7,7 +7,7 @@
 #ifndef FANOUAGA_H
 #define FANOUAGA_H
 
-#define FA_VERSION "0.13.0"
+#define FA_VERSION "0.14.0"
 
 #include "fa_hw.h"
 #include "fa_sys.h"

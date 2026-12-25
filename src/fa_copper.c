@@ -30,6 +30,20 @@ UWORD *fa_cop_move_ref(fa_cop_t *c, UWORD registre, UWORD valeur)
 
 void fa_cop_move(fa_cop_t *c, UWORD registre, UWORD valeur) { fa_cop_move_ref(c, registre, valeur); }
 
+/* 0.14.0 : attendre une position horizontale précise (x en cycles couleur, pair, <= $E2) */
+void fa_cop_wait_x(fa_cop_t *c, UWORD ligne, UWORD x)
+{
+    if (ligne > 255 && !c->apres255) {
+        if (!place(c, 2)) return;
+        *c->pos++ = 0xFFDF;
+        *c->pos++ = 0xFFFE;
+        c->apres255 = 1;
+    }
+    if (!place(c, 2)) return;
+    *c->pos++ = (UWORD)(((ligne & 0xff) << 8) | (x & 0xFE) | 1);
+    *c->pos++ = 0xFFFE;
+}
+
 void fa_cop_wait(fa_cop_t *c, UWORD ligne)
 {
     if (ligne > 255 && !c->apres255) {
