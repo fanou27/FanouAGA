@@ -7,7 +7,7 @@
 #ifndef FANOUAGA_H
 #define FANOUAGA_H
 
-#define FA_VERSION "0.9.4"
+#define FA_VERSION "0.12.0"
 
 #include "fa_hw.h"
 #include "fa_sys.h"
@@ -23,5 +23,9 @@
 #include "fa_sprite.h"
 #include "fa_text.h"
 #include "fa_audio.h"
+#include "fa_dpf.h"
+#include "fa_stars.h"
+#include "fa_mini.h"
+#include "fa_bobs.h"
 
 #endif

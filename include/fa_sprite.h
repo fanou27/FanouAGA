@@ -34,6 +34,13 @@ void fa_pair_image(fa_sprpair *p, const UBYTE *pixels, UWORD l, UWORD h, UWORD x
 void fa_pair_move(fa_sprpair *p, WORD x, WORD y);       /* coordonnées de l'écran (0,0 en haut à gauche) */
 void fa_pair_hide(fa_sprpair *p);
 
-void fa_spr_bank(UWORD banque);                          /* banque de 16 couleurs (0 à 15) ; 15 par défaut */
+void fa_spr_bank(UWORD banque);
+
+/* 0.10.0 : animation sans redessiner. Dessiner chaque image une fois, la ranger avec
+   fa_pair_save (tampon de fa_pair_size octets, en n'importe quelle mémoire), puis la
+   remettre en place d'une simple copie avec fa_pair_load. */
+ULONG fa_pair_size(const fa_sprpair *p);
+void  fa_pair_save(const fa_sprpair *p, UWORD *dest);
+void  fa_pair_load(fa_sprpair *p, const UWORD *src);                          /* banque de 16 couleurs (0 à 15) ; 15 par défaut */
 
 #endif

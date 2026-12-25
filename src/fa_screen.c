@@ -116,6 +116,10 @@ void fa__spr_pointers(void)
     }
 }
 
+/* 0.10.0 : fa_dpf construit sa propre liste copper et y place ces deux zones */
+void fa__spr_pointers_at(UWORD *zone) { ptr_spr = zone; fa__spr_pointers(); }
+void fa__spr_bank_at(UWORD *valeur)   { val_bplcon4 = valeur; }
+
 void fa_spr_bank(UWORD banque)
 {
     banque &= 15;

@@ -224,6 +224,7 @@ void fa_quit(void)
     }
     fa__spr_oublier();                              /* 0.8.0 : on peut rappeler fa_init() */
     fa__screen_oublier();
+    fa__dpf_oublier();
     fa_free_all();
     fermer_bibliotheques();
     detecte = 0;

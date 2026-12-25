@@ -96,3 +96,7 @@ VIEUX JEUX QUI PRENNENT LA MACHINE (0.9.4)
   sur une machine « neuve » (sinon, par exemple, les sprites de Turrican sortent noirs).
   Retour au Terrier : Reset.
   quitter=oui : pareil, puis le Terrier s'arrête (entrée Workbench de la Nano, voir wb-depart).
+
+SEUL fa_link DANS LE MENU DE LA THEA ?
+  La THEA a réécrit Games/Terrier.cfg (menu « Réglages du jeu » ouvert pendant le Terrier) et
+  les lignes TERRIER:/GAMES: ont disparu. Réparer : make terrier-cfg CLE=/media/fanou/A1200

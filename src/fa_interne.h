@@ -19,4 +19,7 @@ extern void (*fa__audio_fin)(void);        /* fa_audio_quit, appelé par fa_quit
 void   fa__spr_pointers(void);            /* réécrit les pointeurs de sprites dans la liste */
 void fa__spr_oublier(void);
 void fa__screen_oublier(void);
+void fa__spr_pointers_at(UWORD *zone);   /* 0.10.0 : pour fa_dpf */
+void fa__spr_bank_at(UWORD *valeur);
+void fa__dpf_oublier(void);
 #endif

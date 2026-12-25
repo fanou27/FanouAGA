@@ -1,5 +1,56 @@
 # Historique de FanouAGA
 
+## 0.12.0 (25 décembre 2026) - Les BOBs d'un shoot'em up
+
+- **`fa_bobs`** (nouveau) : les objets animés d'un jeu (ennemis, explosions, capsules), dessinés au
+  blitter par découpe au masque et effacés par rectangles, une liste par tampon. Zone de
+  découpe (`fa_bobs_clip`) en haut, en bas, à droite, et à gauche (au plus 15 pixels perdus, à
+  cacher dans la marge de `fa_dpf`). API : `fa_bobs_clip`, `fa_bobs_begin`, `fa_bobs_draw`,
+  `fa_bobs_forget`.
+- **`fa_blit_clear_rect`** : efface un rectangle aligné sur 16 pixels, tous les plans (canal D).
+- Ordre à respecter avec `fa_mini` et `fa_stars` (processeur) : effacer (`fa_mini_begin`,
+  `fa_bobs_begin`), `fa_blit_wait`, étoiles, BOBs, `fa_blit_wait`, puis les `fa_mini_draw`.
+
+## 0.11.0 (25 décembre 2026) - Les petits objets d'un shoot'em up
+
+- **`fa_mini`** (nouveau) : petits objets (tirs, capsules, éclats) dessinés au processeur, sans
+  le blitter. Chaque image est préparée au chargement dans ses 8 décalages, avec son masque ;
+  le dessin fait un OU et l'effacement un ET, **seulement sur les plans dont l'image se sert**.
+  Chaque tampon garde sa liste d'objets et l'efface d'un appel (`fa_mini_begin`).
+  API : `fa_mini_new`, `fa_miniset_load` (fichier FAMI), `fa_mini_clip`, `fa_mini_begin`,
+  `fa_mini_draw`, `fa_mini_forget`. Boucles en assembleur 68020 (`asm/fa_mini_asm.s`).
+- Mesures (FS-UAE cycle exact, A1200 + mémoire Fast, sous 8 plans en double playfield) : un tir
+  d'une couleur (un seul plan) coûte environ 2,5 lignes d'écran, dessin et effacement compris.
+  Sous 8 plans, l'affichage prend presque tous les accès à la mémoire chip : choisir des
+  couleurs qui partagent peu de plans compte plus que tout le reste.
+- Les boucles en C de vbcc étaient environ 2 fois plus lentes que l'assembleur pour ce travail.
+
+## 0.10.0 (25 décembre 2026) - Le double playfield pour les shoot'em up
+
+- **`fa_dpf`** (nouveau) : écran AGA en *double playfield*. Derrière (PF2), un grand décor de
+  16 couleurs (couleurs 16 à 31) qui défile en matériel : défilement fin au **1/4 de pixel**
+  (BPLCON1 AGA), jusqu'à **8 bandes de parallaxe** sans réécrire de pointeurs (le Copper change
+  BPL2MOD à la fin d'une bande), décor qui boucle (les 352 dernières colonnes recopient les
+  premières). Devant (PF1), 16 couleurs (0 à 15), en double tampon. Un **dégradé de COLOR00**
+  ligne par ligne au Copper (`fa_raster_color`).
+  API : `fa_dpf_open`, `fa_dpf_show`, `fa_dpf_swap`, `fa_dpf_back`, `fa_dpf_front`, `fa_dpf_pf2`,
+  `fa_dpf_buffer`, `fa_scroll_set`, `fa_scroll_get`, `fa_raster_color`.
+- **Limite à connaître : 3 paires de sprites (0 à 5) avec `fa_dpf`.** Le défilement fin oblige
+  à aller chercher les plans plus tôt (DDFSTRT $28, FMODE $000D) ; le DMA des sprites 6 et 7 est
+  alors pris. Essayé dans FS-UAE : avec FMODE 3 et DDFSTRT $18, il ne restait que la paire 0 ;
+  avec DDFSTRT $38, toutes les paires, mais un trou à gauche en défilant.
+- **`fa_stars`** (nouveau) : champs d'étoiles en 4 couches au plus (128 étoiles), chacune avec
+  sa vitesse et ses couleurs ; chaque tampon efface ses propres étoiles ; bande sans étoiles
+  (`fa_stars_hole`) pour un message. Écrit pour aller vite : 76 étoiles + défilement = 66 lignes
+  d'écran sur un A1200 sans mémoire Fast, 38 avec (au départ : 140 et 79).
+- **`fa_pair_size`, `fa_pair_save`, `fa_pair_load`** (`fa_sprite`) : garder les images d'une paire
+  de sprites déjà dessinées et les remettre d'un coup, pour animer sans redessiner.
+- `examples/08_defilement` : montagnes, collines et sol en 3 bandes de parallaxe, 2 couches
+  d'étoiles, dégradé ; le joystick change la vitesse, F1 montre les 4 paires de sprites (test du DMA).
+- vbcc 0.9 en -O2 : lire un champ ULONG juste après un champ UBYTE d'une structure, dans une
+  boucle, prenait une mauvaise adresse (toutes les étoiles au même endroit). `fa_stars` range donc
+  ses données dans des tableaux séparés.
+
 ## 0.9.4 (23 décembre 2026) - Les vieux jeux depuis le Terrier
 
 - **`propre=oui`** dans `terrier.txt` : pour un jeu qui prend toute la machine (Turrican), le

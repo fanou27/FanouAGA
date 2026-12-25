@@ -56,6 +56,24 @@ void fa_pair_clear(fa_sprpair *p)
     for (k = 0; k < 2; k++) memset(p->spr[k] + 8, 0, (size_t)p->height * MOTS_LIGNE * 2);
 }
 
+/* 0.10.0 : images d'animation précalculées (fa_pair_save une fois, fa_pair_load à chaque
+   changement d'image : une simple copie, au lieu de redessiner pixel par pixel) */
+ULONG fa_pair_size(const fa_sprpair *p) { return (ULONG)p->height * MOTS_LIGNE * 2 * 2; }
+
+void fa_pair_save(const fa_sprpair *p, UWORD *dest)
+{
+    ULONG n = (ULONG)p->height * MOTS_LIGNE;
+    memcpy(dest, p->spr[0] + 8, n * 2);
+    memcpy(dest + n, p->spr[1] + 8, n * 2);
+}
+
+void fa_pair_load(fa_sprpair *p, const UWORD *src)
+{
+    ULONG n = (ULONG)p->height * MOTS_LIGNE;
+    memcpy(p->spr[0] + 8, src, n * 2);
+    memcpy(p->spr[1] + 8, src + n, n * 2);
+}
+
 void fa_pair_plot(fa_sprpair *p, UWORD x, UWORD y, UBYTE c)
 {
     UWORD *l0, *l1, mot = (UWORD)(x >> 4), bit = (UWORD)(0x8000 >> (x & 15));

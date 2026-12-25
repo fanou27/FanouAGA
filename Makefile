@@ -22,12 +22,12 @@ AS      = vasmm68k_mot
 ASFLAGS = -quiet -Fhunk -m68020 -nowarn=62
 LDLIBS  = -lamiga
 
-MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text fa_audio
-ASMS    = fa_sys_asm fa_input_asm ptplayer
+MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text fa_audio fa_dpf fa_stars fa_mini fa_bobs
+ASMS    = fa_sys_asm fa_input_asm ptplayer fa_mini_asm
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier 07_crypte/crypte
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier 07_crypte/crypte 08_defilement/defilement
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
@@ -173,9 +173,21 @@ cle-terrier: terrier-hdf
 	mkdir -p "$(CLE)/Games/Terrier"
 	cp tools/thea-serie.cfg "$(CLE)/Games/Terrier.cfg"
 	@# + GAMES: = tout Games/ (pour make send-... quand fa_link tourne dans le Terrier)
-	printf 'filesystem2=rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nuaehf1=dir,rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nfilesystem2=rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf2=dir,rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\n' >> "$(CLE)/Games/Terrier.cfg"
+	printf $(TERRIER_CFG_LIGNES) >> "$(CLE)/Games/Terrier.cfg"
 	@if command -v gio >/dev/null; then gio mount -u "$(CLE)" 2>/dev/null || true; fi
 	@echo "Games/Terrier.hdf, Terrier.cfg et Games/Terrier/ en place ; clé démontée."
+# Réparer seulement Games/Terrier.cfg (la THEA le réécrit si on ouvre « Réglages du jeu »
+# pendant le Terrier : les lignes TERRIER:/GAMES: disparaissent et seul fa_link reste au menu).
+#   make terrier-cfg CLE=/media/fanou/A1200        vérifie, répare si besoin ; ne démonte pas la clé
+TERRIER_CFG_LIGNES = 'filesystem2=rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nuaehf1=dir,rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nfilesystem2=rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf2=dir,rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\n'
+terrier-cfg:
+	@test -n "$(CLE)" -a -d "$(CLE)/Games" || { echo "Clé THEA1200 introuvable : make terrier-cfg CLE=/media/..."; exit 1; }
+	@n=$$(grep -c -E "TERRIER|GAMES" "$(CLE)/Games/Terrier.cfg" 2>/dev/null); n=$${n:-0}; \
+	if [ "$$n" -ge 4 ]; then echo "Terrier.cfg est bon ($$n lignes TERRIER/GAMES) : rien à faire."; \
+	else cp "$(CLE)/Games/Terrier.cfg" "$(CLE)/Games/Terrier.cfg.thea" 2>/dev/null || true; \
+	     cp tools/thea-serie.cfg "$(CLE)/Games/Terrier.cfg" && printf $(TERRIER_CFG_LIGNES) >> "$(CLE)/Games/Terrier.cfg" && sync; \
+	     echo "Terrier.cfg réparé (la version écrite par la THEA est gardée dans Terrier.cfg.thea)."; fi
+
 # Ajouter un programme dans Games/Terrier/ (sans refaire l'image) : JEU = un dossier avec terrier.txt
 #   make terrier-ajouter JEU=~/amiga/mesjeux/Pinball CLE=/media/fanou/A1200   (clé branchée au PC)
 #   make terrier-envoyer JEU=~/amiga/mesjeux/Pinball                          (par le câble, fa_link)
@@ -305,7 +317,7 @@ send-games:
 	@test -n "$(FICHIER)" || { echo "make send-games FICHIER=chemin/du/fichier"; exit 1; }
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(FICHIER)=GAMES:$(notdir $(FICHIER))
 
-.PHONY: send-games send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean terrier-nanomig nanomig-ajouter nanomig-sd
+.PHONY: send-games send-adf all adf link-adf serie-adf cle-thea run run-thea send sons clean terrier-nanomig nanomig-ajouter nanomig-sd terrier-cfg
 
 # Archive de la version pour la Release GitHub : en-têtes, bibliothèque, ADF des exemples.
 VERSION := $(shell cat VERSION)
