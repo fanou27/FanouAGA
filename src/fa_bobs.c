@@ -33,18 +33,29 @@ static void lancer(UWORD lignes, UWORD mots)
     FA_REG(BLTSIZH) = mots;
 }
 
-/* ---- la file (0.15) : fa_bobs_draw ne fait qu'ajouter le blit ; l'interruption de fin de
-   blit lance le suivant. Le processeur continue donc son travail (tirs, collisions, balles)
-   pendant que le blitter dessine. fa_blit_wait() attend que la file soit vide. */
+/* ---- la file (0.15) : les blits de l'image sont préparés à la suite dans file[] (en
+   assembleur : asm/fa_bobs_asm.s) ; l'interruption de fin de blit lance le suivant. Le
+   processeur continue donc son travail (tirs, collisions, balles) pendant que le blitter
+   dessine. fa_blit_wait() attend que la file soit vide ; fa_bobs_begin la remet à zéro. */
 typedef struct {
     UWORD con0, con1, alwm, amod, cmod, sizv, sizh;
     UBYTE *apt, *bpt, *cdpt;
-} blit_t;
-#define FILE_MAX 128
-static blit_t file[FILE_MAX];
-static volatile UWORD tete, fin_file, actif;
+} blit_t;                            /* 26 octets : même structure que dans l'assembleur */
+static blit_t file[FA_BOBS_MAX];
+static volatile UWORD tete, actif;
 extern void (*volatile fa_blit_cb)(void);
 void fa__blit_attente(void);
+void fa__bobs_liste(const fa_bobobj *objets, ULONG n, void *ctx);
+
+/* le contexte de l'assembleur (ne pas réordonner) */
+static struct {
+    WORD cx0, cy0, cx1, cy1;
+    UWORD depth, dmots, rowbytes, libre;
+    ULONG modulo; UBYTE *planes;
+    blit_t *file; volatile UWORD fin; UWORD fmax;
+    WORD *rx, *ry; UWORD *rw, *rh;
+    UWORD rn, rmax, reste;
+} c;
 
 static void demarrer(const blit_t *b)
 {
@@ -66,33 +77,39 @@ static void demarrer(const blit_t *b)
 static void fin_de_blit(void)        /* appelée par l'interruption (niveau 3, BLIT) */
 {
     if (!actif) return;              /* un blit hors file : rien à faire */
-    if (tete != fin_file) { demarrer(&file[tete]); tete = (UWORD)((tete + 1) % FILE_MAX); }
+    if (tete < c.fin) demarrer(&file[tete++]);
     else actif = 0;
 }
 
 void fa__bobs_drain(void) { while (actif) ; }
 
-static void ajouter(const blit_t *b)
+static void relancer(void)           /* si le blitter attend, il prend le blit suivant */
 {
-    FA_REG(FA_INTENA) = 0x0040;      /* pas d'interruption BLIT pendant qu'on touche la file */
-    fa_blit_cb = fin_de_blit;
-    if (!actif) {
+    FA_REG(FA_INTENA) = 0x0040;      /* pas d'interruption BLIT pendant ce temps */
+    if (!actif && tete < c.fin) {
         fa__blit_attente();          /* un blit hors file peut encore tourner */
         FA_REG(FA_INTREQ) = 0x0040;  /* sa fin ne doit pas lancer le nôtre une 2e fois */
         FA_REG(FA_INTREQ) = 0x0040;
         actif = 1;
-        demarrer(b);
-    } else {
-        while ((UWORD)((fin_file + 1) % FILE_MAX) == tete) {   /* pleine : on attend */
-            FA_REG(FA_INTENA) = 0x8040;
-            while (actif && (UWORD)((fin_file + 1) % FILE_MAX) == tete) ;
-            FA_REG(FA_INTENA) = 0x0040;
-            if (!actif) { fa__blit_attente(); FA_REG(FA_INTREQ) = 0x0040; actif = 1; demarrer(b); FA_REG(FA_INTENA) = 0x8040; return; }
-        }
-        file[fin_file] = *b;
-        fin_file = (UWORD)((fin_file + 1) % FILE_MAX);
+        demarrer(&file[tete++]);
     }
     FA_REG(FA_INTENA) = 0x8040;
+}
+
+void fa_bobs_draw_list(const fa_bobobj *objets, UWORD n)
+{
+    fa_bitmap *d = bm_cour;
+    if (!d || !n) return;
+    c.cx0 = cx0; c.cy0 = cy0; c.cx1 = cx1; c.cy1 = cy1;
+    c.depth = d->depth; c.dmots = (UWORD)(d->rowbytes >> 1); c.rowbytes = d->rowbytes;
+    c.modulo = d->modulo; c.planes = d->planes;
+    c.file = file; c.fmax = FA_BOBS_MAX;
+    c.rx = r_x[tampon_cour]; c.ry = r_y[tampon_cour]; c.rw = r_w[tampon_cour]; c.rh = r_h[tampon_cour];
+    c.rn = r_n[tampon_cour]; c.rmax = FA_BOBS_MAX;
+    fa_blit_cb = fin_de_blit;
+    fa__bobs_liste(objets, n, &c);
+    r_n[tampon_cour] = c.rn;
+    relancer();
 }
 
 void fa_bobs_pump(void) { }          /* (rien : c'est l'interruption qui avance la file) */
@@ -125,61 +142,15 @@ void fa_bobs_begin(fa_bitmap *bm, UWORD tampon)
         fa_blit_clear_rect(bm, &r);
     }
     r_n[tampon] = 0;
+    fa_blit_wait();                  /* la file est vide : on la reprend au début */
+    tete = 0; c.fin = 0;
 }
 
 int fa_bobs_draw(const fa_bob *b, WORD x, WORD y)
 {
-    fa_bitmap *d = bm_cour;
-    WORD gauche = (WORD)(x - b->ax), haut = (WORD)(y - b->ay);
-    WORD h = (WORD)b->height, saut = 0, dmots;
-    UWORD mots = (UWORD)(b->words + 1), coupe = 0, srcg = 0, decalage, depth, n;
-    UWORD ligne_src = (UWORD)(b->words * 2);
-    ULONG o, s;
-
-    if (!d || r_n[tampon_cour] >= FA_BOBS_MAX) return 0;
-    depth = d->depth;
-    /* haut et bas */
-    if (haut < cy0) { saut = (WORD)(cy0 - haut); h = (WORD)(h - saut); haut = cy0; }
-    if (haut + h > cy1) h = (WORD)(cy1 - haut);
-    if (h <= 0 || gauche >= cx1 || gauche + (WORD)b->width <= cx0) return 0;
-    /* gauche : on saute les mots de la source qui tomberaient avant x = 0 ; le décalage
-       ne change pas, on perd au plus 15 pixels (cachés dans la marge) */
-    decalage = (UWORD)(gauche & 15);
-    if (gauche < 0) {
-        srcg = (UWORD)((-gauche + 15) >> 4);
-        if (srcg >= mots) return 0;
-        mots = (UWORD)(mots - srcg);
-        gauche = (WORD)(gauche + srcg * 16);
-    }
-    /* droite */
-    dmots = (WORD)(d->rowbytes >> 1);
-    if ((WORD)((gauche >> 4) + mots) > dmots) {
-        coupe = (UWORD)((gauche >> 4) + mots - dmots);
-        if (coupe >= mots) return 0;
-        mots = (UWORD)(mots - coupe);
-    }
-    o = (ULONG)haut * d->modulo + (ULONG)(gauche >> 4) * 2;
-    s = (ULONG)saut * ligne_src * depth + (ULONG)srcg * 2;
-
-    {
-        blit_t bl;
-        bl.con0 = (UWORD)((decalage << 12) | 0x0FCA);       /* A masque, B image, C fond, D */
-        bl.con1 = (UWORD)(decalage << 12);
-        bl.alwm = coupe ? 0xFFFF : 0x0000;                  /* le mot de plus est masqué */
-        bl.apt = (UBYTE *)(b->mask + s);
-        bl.bpt = (UBYTE *)(b->data + s);
-        bl.cdpt = d->planes + o;
-        bl.amod = (UWORD)(ligne_src - mots * 2);
-        bl.cmod = (UWORD)(d->rowbytes - mots * 2);
-        bl.sizv = (UWORD)(h * depth); bl.sizh = mots;
-        ajouter(&bl);
-    }
-
-    n = r_n[tampon_cour];
-    r_x[tampon_cour][n] = (WORD)(gauche & ~15);
-    r_y[tampon_cour][n] = haut;
-    r_w[tampon_cour][n] = mots;
-    r_h[tampon_cour][n] = (UWORD)h;
-    r_n[tampon_cour] = (UWORD)(n + 1);
-    return 1;
+    fa_bobobj o;
+    UWORD avant = r_n[tampon_cour];
+    o.b = b; o.x = x; o.y = y;
+    fa_bobs_draw_list(&o, 1);
+    return r_n[tampon_cour] != avant;
 }

@@ -49,6 +49,7 @@ int main(void)
 | `fa_mini` | petits objets (tirs, bonus) au processeur, 8 décalages préparés, plans utilisés seulement | 0.11.0 |
 | `fa_spmux` | petits objets sur des sprites matériels multiplexés (balles), rien à effacer ; liste en assembleur, 2 paires (0.15) | 0.13.0 |
 | `fa_boxes` | collisions de boîtes en série (tirs contre ennemis), en assembleur | 0.15.0 |
+| `fa_ham8` | image HAM8 plein écran (écran titre), outil `tools/fa_ham8.py` | 0.16.0 |
 | `fa_bobs` | BOBs d'un jeu (ennemis, explosions) dessinés au blitter, effacés par rectangles, une liste par tampon | 0.12.0 |
 | `fa_audio` | musique ProTracker (ptplayer de Frank Wille, domaine public) et banques de bruitages, `tools/fa_mod.py`, `tools/fa_sons.py` | 0.6.0 |
 | `fa_file` | chargement des fichiers, mémoire chip libre, fermeture du Workbench | 0.2.0 |

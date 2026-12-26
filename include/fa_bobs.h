@@ -21,7 +21,7 @@
 #include <exec/types.h>
 #include "fa_blit.h"
 
-#define FA_BOBS_MAX 48            /* objets dessinés par tampon et par image */
+#define FA_BOBS_MAX 64            /* objets dessinés par tampon et par image */
 
 void fa_bobs_clip(WORD x0, WORD y0, WORD x1, WORD y1);   /* x1 et y1 exclus */
 void fa_bobs_begin(fa_bitmap *bm, UWORD tampon);
@@ -29,5 +29,10 @@ int  fa_bobs_draw(const fa_bob *b, WORD x, WORD y);      /* ancre en (x, y) ; 0 
 void fa_bobs_forget(void);
 /* Efface un rectangle aligné sur 16 pixels (tous les plans), au blitter. */
 void fa_blit_clear_rect(fa_bitmap *bm, const fa_rect *r);
+
+/* Toute une liste de BOBs d'un coup (préparés en assembleur, dessinés par le blitter pendant
+   que le processeur continue). (0.15) */
+typedef struct { const fa_bob *b; WORD x, y; } fa_bobobj;
+void fa_bobs_draw_list(const fa_bobobj *objets, UWORD n);
 
 #endif

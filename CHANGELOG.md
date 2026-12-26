@@ -1,5 +1,17 @@
 # Historique de FanouAGA
 
+## 0.16.0 (26 décembre 2026) - HAM8 et BOBs en série
+
+- **`fa_ham8`** (nouveau) : une image HAM8 plein écran (262 144 couleurs à la fois), avec sa
+  propre liste copper : `fa_ham8_open(image)` avant `fa_init`, `fa_ham8_show()`,
+  `fa_ham8_level(0..256)` pour les fondus ; `fa_dpf_show()` ou `fa_screen_show()` pour revenir.
+- **`tools/fa_ham8.py`** (nouveau) : une image PNG en HAM8 (FAIM 8 plans, 64 couleurs de base,
+  meilleur des 67 choix par pixel avec diffusion d'erreur).
+- **`fa_bobs_draw_list`** : toute une liste de BOBs préparée en assembleur (découpage, adresses,
+  décalage) ; la file du blitter devient un simple tableau de l'image, vidé par `fa_bobs_begin`.
+  `fa_bobs_draw` passe par le même chemin.
+- `FA_BOBS_MAX` : 48 -> 64 objets par image.
+
 ## 0.15.0 (25 décembre 2026) - Plus vite sur un A1200 sans mémoire fast
 
 Sans mémoire fast, le processeur lit son code en mémoire chip, derrière l'affichage et le
