@@ -4,74 +4,83 @@
  *
  * Liste DMA d'un sprite en lecture 64 bits (comme fa_sprite.c) :
  *   [POS 0 0 0] [CTL 0 0 0] [A A A A] [B B B B] x h  ...objet suivant...  [0 x 8]
+ * Une paire = 2 canaux ; avec fa_spmux_init2, deux paires = 4 canaux.
  */
 #include <string.h>
 #include "fanouaga.h"
 #include "fa_interne.h"
 
 #define MOTS_LIGNE 8
-static fa_sprpair *paire;
-static UWORD *liste[2][2];           /* [tampon][canal] */
-static UWORD *ecrit[2];              /* où l'on écrit, par canal */
-static WORD   libre[2];              /* première ligne d'écran libre, par canal */
+#define CANAUX_MAX 4
+static fa_sprpair *paire[2];
+static UWORD *liste[2][CANAUX_MAX];  /* [tampon][canal] */
 static ULONG  capacite;              /* mots d'une liste */
 static UWORD  tampon;
 
-int fa_spmux_init(UWORD n, UWORD objets)
+/* l'état des canaux (lu et écrit aussi par asm/fa_spmux_asm.s : ne pas réordonner) */
+static struct {
+    UWORD *ecrit[CANAUX_MAX];        /* où l'on écrit, par canal */
+    UWORD *fin[CANAUX_MAX];          /* la fin de la liste en cours (8 mots gardés pour la fin) */
+    WORD   libre[CANAUX_MAX];        /* première ligne d'écran libre, par canal */
+    UWORD  canaux;
+} st;
+void fa__spmux_liste(fa_spobj *objets, ULONG n, void *etat);
+
+static void montrer(UWORD t)         /* les sprites lisent les listes du tampon t */
+{
+    UWORD c;
+    for (c = 0; c < st.canaux; c++) paire[c >> 1]->spr[c & 1] = liste[t][c];
+    fa__spr_pointers();
+}
+
+int fa_spmux_init2(UWORD p0, UWORD p1, UWORD objets)
 {
     UWORD t, c;
     ULONG mots = (ULONG)objets * (8 + 16 * MOTS_LIGNE) + 16;   /* objets de 16 lignes au plus */
-    paire = fa_pair_alloc(n, 1);
-    if (!paire) return 0;
+    st.canaux = (UWORD)(p1 <= 3 ? 4 : 2);
+    paire[0] = fa_pair_alloc(p0, 1);
+    if (!paire[0]) return 0;
+    if (st.canaux == 4) { paire[1] = fa_pair_alloc(p1, 1); if (!paire[1]) return 0; }
     for (t = 0; t < 2; t++)
-        for (c = 0; c < 2; c++) {
+        for (c = 0; c < st.canaux; c++) {
             liste[t][c] = (UWORD *)fa_alloc_chip(mots * 2);
             if (!liste[t][c]) return 0;
         }
     capacite = mots;
     tampon = 0;
-    paire->spr[0] = liste[1][0];       /* une liste vide (mémoire mise à 0) pour commencer */
-    paire->spr[1] = liste[1][1];
-    fa__spr_pointers();
+    montrer(1);                        /* des listes vides (mémoire mise à 0) pour commencer */
     return 1;
 }
+
+int fa_spmux_init(UWORD n, UWORD objets) { return fa_spmux_init2(n, 0xffff, objets); }
 
 void fa_spmux_begin(void)
 {
     UWORD c;
-    for (c = 0; c < 2; c++) { ecrit[c] = liste[tampon][c]; libre[c] = -100; }
+    for (c = 0; c < st.canaux; c++) {
+        st.ecrit[c] = liste[tampon][c]; st.libre[c] = -100;
+        st.fin[c] = liste[tampon][c] + capacite - 8;
+    }
 }
 
 int fa_spmux_add(const UWORD *img, UWORD h, WORD x, WORD y)
 {
-    UWORD c, j, hs, vs, ve;
-    UWORD *s;
-    if (h == 0 || h > 16 || y < 0) return 0;
-    for (c = 0; c < 2; c++)
-        if (y >= libre[c] && (ULONG)(ecrit[c] - liste[tampon][c]) + 8 + (ULONG)h * MOTS_LIGNE + 8 <= capacite) break;
-    if (c == 2) return 0;
-    s = ecrit[c];
-    hs = (UWORD)(0x80 + x); vs = (UWORD)(0x2C + y); ve = (UWORD)(vs + h);
-    memset(s, 0, 16);
-    s[0] = (UWORD)(((vs & 0xff) << 8) | ((hs >> 1) & 0xff));
-    s[4] = (UWORD)(((ve & 0xff) << 8) | ((vs >> 8) & 1) << 2 | ((ve >> 8) & 1) << 1 | (hs & 1));
-    s += 8;
-    for (j = 0; j < h; j++) {
-        s[0] = img[2 * j]; s[1] = s[2] = s[3] = 0;
-        s[4] = img[2 * j + 1]; s[5] = s[6] = s[7] = 0;
-        s += MOTS_LIGNE;
-    }
-    ecrit[c] = s;
-    libre[c] = (WORD)(y + h + 1);      /* le DMA lit les mots de contrôle suivants sur la ligne d'après */
-    return 1;
+    fa_spobj o;
+    o.img = img; o.x = x; o.y = y; o.h = h;
+    if (h == 0 || h > 16) return 0;
+    fa__spmux_liste(&o, 1, &st);
+    return o.ok;
+}
+
+void fa_spmux_list(fa_spobj *objets, UWORD n)
+{
+    if (n) fa__spmux_liste(objets, n, &st);
 }
 
 void fa_spmux_end(void)
 {
     UWORD c;
-    for (c = 0; c < 2; c++) memset(ecrit[c], 0, 16);   /* fin de liste */
-    paire->spr[0] = liste[tampon][0];
-    paire->spr[1] = liste[tampon][1];
-    fa__spr_pointers();                /* le copper les prendra au début de la trame suivante */
+    for (c = 0; c < st.canaux; c++) memset(st.ecrit[c], 0, 16);   /* fin de liste */
+    montrer(tampon);                   /* le copper les prendra au début de la trame suivante */
     tampon ^= 1;
 }

@@ -9,6 +9,7 @@
         xdef    _fa_l3_handler
         xref    _fa_frames
         xref    _fa_vbl_cb
+        xref    _fa_blit_cb
 
 INTREQR = $01e
 INTREQ  = $09c
@@ -36,7 +37,18 @@ _fa_l3_handler:
         move.w  #$0020,INTREQ(a5)
 .autres:
         move.w  INTREQR(a5),d0
-        and.w   #$0050,d0               ; COPER, BLIT : on les acquitte sans rien faire
+        btst    #6,d0                   ; BLIT : le blitter a fini
+        beq.s   .copper
+        move.w  #$0040,INTREQ(a5)       ; acquitter d'abord : le suivant peut finir vite
+        move.w  #$0040,INTREQ(a5)
+        move.l  _fa_blit_cb,d1          ; la file des BOBs lance le suivant (fa_bobs.c)
+        beq.s   .copper
+        move.l  d1,a0
+        jsr     (a0)
+        lea     $dff000,a5
+.copper:
+        move.w  INTREQR(a5),d0
+        and.w   #$0010,d0               ; COPER : on l'acquitte sans rien faire
         beq.s   .sortie
         move.w  d0,INTREQ(a5)
         move.w  d0,INTREQ(a5)

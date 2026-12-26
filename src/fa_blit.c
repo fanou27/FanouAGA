@@ -25,10 +25,18 @@
 #define BLTAMOD  0x064
 #define BLTDMOD  0x066
 
-void fa_blit_wait(void)
+void fa__bobs_drain(void);                           /* fa_bobs.c : la file des BOBs */
+
+void fa__blit_attente(void)                         /* le blitter seul, sans la file */
 {
     (void)FA_REG(FA_DMACONR);                       /* première lecture : bug d'Agnus */
     while (FA_REG(FA_DMACONR) & FA_DMA_BLTBUSY) ;
+}
+
+void fa_blit_wait(void)
+{
+    fa__bobs_drain();                               /* d'abord les BOBs en attente */
+    fa__blit_attente();
 }
 
 static void lancer(UWORD lignes, UWORD mots)

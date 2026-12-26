@@ -19,6 +19,7 @@
  *                   fa_spmux_add(image, h, x, y) pour chaque objet, Y CROISSANTS ;
  *                   s'il rend 0 (pas de canal libre), dessinez l'objet autrement (fa_mini)
  *                   fa_spmux_end();
+ *   ou, plus rapide : remplir un tableau de fa_spobj et appeler fa_spmux_list().
  */
 #ifndef FA_SPMUX_H
 #define FA_SPMUX_H
@@ -27,8 +28,15 @@
 
 /* image : h lignes de 2 mots (plan A puis plan B), 16 pixels de large, couleurs 1 à 3 */
 int  fa_spmux_init(UWORD paire, UWORD objets_par_canal);
+/* deux paires, 4 canaux : 4 objets sur les mêmes lignes (paire 3 : couleurs 253 à 255) (0.15) */
+int  fa_spmux_init2(UWORD paire0, UWORD paire1, UWORD objets_par_canal);
 void fa_spmux_begin(void);
 int  fa_spmux_add(const UWORD *image, UWORD h, WORD x, WORD y);   /* x, y : coin, en pixels d'écran */
 void fa_spmux_end(void);
+
+/* Toute une liste d'un coup (en assembleur : bien plus rapide sans mémoire fast), Y CROISSANTS.
+   Au retour, ok = 1 pour chaque objet placé, 0 pour ceux à dessiner autrement. (0.15) */
+typedef struct { const UWORD *img; WORD x, y; UWORD h, ok; } fa_spobj;
+void fa_spmux_list(fa_spobj *objets, UWORD n);
 
 #endif

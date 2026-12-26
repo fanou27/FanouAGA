@@ -1,5 +1,26 @@
 # Historique de FanouAGA
 
+## 0.15.0 (25 décembre 2026) - Plus vite sur un A1200 sans mémoire fast
+
+Sans mémoire fast, le processeur lit son code en mémoire chip, derrière l'affichage et le
+blitter : une boucle en C qui appelle une fonction par objet ne tient pas dans le cache
+d'instructions du 68020 (256 octets) et se relit à chaque tour. Les boucles chaudes passent
+donc en assembleur, une liste d'objets par appel.
+
+- **`fa_spmux_list`** (asm/fa_spmux_asm.s) : toute la liste des sprites multiplexés d'un coup
+  (`fa_spobj` : image, x, y, h ; `ok` au retour). **`fa_spmux_init2(p0, p1, n)`** : deux paires,
+  4 canaux, 4 objets sur les mêmes lignes (paire 3 : couleurs 253 à 255).
+- **`fa_mini_draw_list`** (asm) : toute une liste de petits objets (`fa_minobj`).
+- **`fa_stars_draw`** : la boucle (effacer, avancer, dessiner) en assembleur, 2 fois plus vite.
+- **`fa_boxes_first`** (nouveau, asm/fa_boxes_asm.s) : chaque tir contre toutes les boîtes des
+  ennemis ; seuls les tirs qui touchent vraiment quelque chose reviennent au C.
+- **`fa_bobs` : une file et l'interruption du blitter.** `fa_bobs_draw` n'attend plus : il ajoute
+  le blit à une file, et l'interruption de fin de blit lance le suivant. Le processeur continue
+  son travail pendant que le blitter dessine (gain net avec de la mémoire fast). `fa_blit_wait()`
+  attend que la file soit vide : à appeler avant de dessiner au processeur là où des BOBs
+  viennent d'être posés (c'était déjà la règle).
+- **BLTPRI coupé** : le blitter laisse un accès sur quatre au processeur.
+
 ## 0.14.0 (25 décembre 2026) - Le décor fixe en ~270 couleurs
 
 - **`fa_dpf` mode fixe** (`conf.fixe = 1`) : le décor (PF2) ne défile plus ; seules les étoiles

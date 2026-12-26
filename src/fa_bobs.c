@@ -33,6 +33,70 @@ static void lancer(UWORD lignes, UWORD mots)
     FA_REG(BLTSIZH) = mots;
 }
 
+/* ---- la file (0.15) : fa_bobs_draw ne fait qu'ajouter le blit ; l'interruption de fin de
+   blit lance le suivant. Le processeur continue donc son travail (tirs, collisions, balles)
+   pendant que le blitter dessine. fa_blit_wait() attend que la file soit vide. */
+typedef struct {
+    UWORD con0, con1, alwm, amod, cmod, sizv, sizh;
+    UBYTE *apt, *bpt, *cdpt;
+} blit_t;
+#define FILE_MAX 128
+static blit_t file[FILE_MAX];
+static volatile UWORD tete, fin_file, actif;
+extern void (*volatile fa_blit_cb)(void);
+void fa__blit_attente(void);
+
+static void demarrer(const blit_t *b)
+{
+    FA_REG(BLTCON0) = b->con0;
+    FA_REG(BLTCON1) = b->con1;
+    FA_REG(BLTAFWM) = 0xFFFF;
+    FA_REG(BLTALWM) = b->alwm;
+    FA_REG32(BLTAPT) = (ULONG)b->apt;
+    FA_REG32(BLTBPT) = (ULONG)b->bpt;
+    FA_REG32(BLTCPT) = (ULONG)b->cdpt;
+    FA_REG32(BLTDPT) = (ULONG)b->cdpt;
+    FA_REG(BLTAMOD) = b->amod;
+    FA_REG(BLTBMOD) = b->amod;
+    FA_REG(BLTCMOD) = b->cmod;
+    FA_REG(BLTDMOD) = b->cmod;
+    lancer(b->sizv, b->sizh);
+}
+
+static void fin_de_blit(void)        /* appelée par l'interruption (niveau 3, BLIT) */
+{
+    if (!actif) return;              /* un blit hors file : rien à faire */
+    if (tete != fin_file) { demarrer(&file[tete]); tete = (UWORD)((tete + 1) % FILE_MAX); }
+    else actif = 0;
+}
+
+void fa__bobs_drain(void) { while (actif) ; }
+
+static void ajouter(const blit_t *b)
+{
+    FA_REG(FA_INTENA) = 0x0040;      /* pas d'interruption BLIT pendant qu'on touche la file */
+    fa_blit_cb = fin_de_blit;
+    if (!actif) {
+        fa__blit_attente();          /* un blit hors file peut encore tourner */
+        FA_REG(FA_INTREQ) = 0x0040;  /* sa fin ne doit pas lancer le nôtre une 2e fois */
+        FA_REG(FA_INTREQ) = 0x0040;
+        actif = 1;
+        demarrer(b);
+    } else {
+        while ((UWORD)((fin_file + 1) % FILE_MAX) == tete) {   /* pleine : on attend */
+            FA_REG(FA_INTENA) = 0x8040;
+            while (actif && (UWORD)((fin_file + 1) % FILE_MAX) == tete) ;
+            FA_REG(FA_INTENA) = 0x0040;
+            if (!actif) { fa__blit_attente(); FA_REG(FA_INTREQ) = 0x0040; actif = 1; demarrer(b); FA_REG(FA_INTENA) = 0x8040; return; }
+        }
+        file[fin_file] = *b;
+        fin_file = (UWORD)((fin_file + 1) % FILE_MAX);
+    }
+    FA_REG(FA_INTENA) = 0x8040;
+}
+
+void fa_bobs_pump(void) { }          /* (rien : c'est l'interruption qui avance la file) */
+
 void fa_blit_clear_rect(fa_bitmap *bm, const fa_rect *r)
 {
     if (!r->words || !r->height) return;
@@ -97,20 +161,19 @@ int fa_bobs_draw(const fa_bob *b, WORD x, WORD y)
     o = (ULONG)haut * d->modulo + (ULONG)(gauche >> 4) * 2;
     s = (ULONG)saut * ligne_src * depth + (ULONG)srcg * 2;
 
-    fa_blit_wait();
-    FA_REG(BLTCON0) = (UWORD)((decalage << 12) | 0x0FCA);   /* A masque, B image, C fond, D */
-    FA_REG(BLTCON1) = (UWORD)(decalage << 12);
-    FA_REG(BLTAFWM) = 0xFFFF;
-    FA_REG(BLTALWM) = coupe ? 0xFFFF : 0x0000;               /* le mot de plus est masqué */
-    FA_REG32(BLTAPT) = (ULONG)(b->mask + s);
-    FA_REG32(BLTBPT) = (ULONG)(b->data + s);
-    FA_REG32(BLTCPT) = (ULONG)(d->planes + o);
-    FA_REG32(BLTDPT) = (ULONG)(d->planes + o);
-    FA_REG(BLTAMOD) = (UWORD)(ligne_src - mots * 2);
-    FA_REG(BLTBMOD) = (UWORD)(ligne_src - mots * 2);
-    FA_REG(BLTCMOD) = (UWORD)(d->rowbytes - mots * 2);
-    FA_REG(BLTDMOD) = (UWORD)(d->rowbytes - mots * 2);
-    lancer((UWORD)(h * depth), mots);
+    {
+        blit_t bl;
+        bl.con0 = (UWORD)((decalage << 12) | 0x0FCA);       /* A masque, B image, C fond, D */
+        bl.con1 = (UWORD)(decalage << 12);
+        bl.alwm = coupe ? 0xFFFF : 0x0000;                  /* le mot de plus est masqué */
+        bl.apt = (UBYTE *)(b->mask + s);
+        bl.bpt = (UBYTE *)(b->data + s);
+        bl.cdpt = d->planes + o;
+        bl.amod = (UWORD)(ligne_src - mots * 2);
+        bl.cmod = (UWORD)(d->rowbytes - mots * 2);
+        bl.sizv = (UWORD)(h * depth); bl.sizh = mots;
+        ajouter(&bl);
+    }
 
     n = r_n[tampon_cour];
     r_x[tampon_cour][n] = (WORD)(gauche & ~15);

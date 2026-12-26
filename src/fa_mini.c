@@ -12,6 +12,7 @@
  */
 #include <stdio.h>
 #include <string.h>
+#include <stddef.h>
 #include "fanouaga.h"
 
 static WORD cx0, cy0, cx1 = 352, cy1 = 256;
@@ -103,6 +104,28 @@ void fa_mini_begin(fa_bitmap *bm, UWORD tampon)
     if (l_n[tampon])
         fa__mini_efface(l_o[tampon], l_d[tampon], l_h[tampon], l_p[tampon], l_n[tampon], bm->rowbytes, bm->modulo);
     l_n[tampon] = 0;
+}
+
+void fa__mini_liste(const fa_minobj *o, ULONG n, void *ctx);
+
+void fa_mini_draw_list(const fa_minobj *objets, UWORD n)
+{
+    /* même structure que dans asm/fa_mini_asm.s : ne pas réordonner */
+    static struct {
+        WORD cx0, cy0, cx1, cy1;
+        UWORD haut, n, max, off_decal;
+        ULONG *ligne; UBYTE *planes; ULONG rb, mod;
+        UBYTE **lo; const UBYTE **ld; UWORD *lh; UBYTE *lp;
+    } c;
+    UWORD t = tampon_cour;
+    if (!n || !bm_cour) return;
+    c.cx0 = cx0; c.cy0 = cy0; c.cx1 = cx1; c.cy1 = cy1;
+    c.haut = haut; c.n = l_n[t]; c.max = FA_MINI_MAX;
+    c.off_decal = (UWORD)offsetof(fa_mini, decal);
+    c.ligne = ligne; c.planes = bm_cour->planes; c.rb = bm_cour->rowbytes; c.mod = bm_cour->modulo;
+    c.lo = l_o[t]; c.ld = l_d[t]; c.lh = l_h[t]; c.lp = l_p[t];
+    fa__mini_liste(objets, n, &c);
+    l_n[t] = c.n;
 }
 
 int fa_mini_draw(const fa_mini *m, WORD x, WORD y)

@@ -47,7 +47,8 @@ int main(void)
 | `fa_dpf` | double playfield AGA : décor défilant derrière (16 couleurs, défilement fin au 1/4 de pixel, bandes de parallaxe, dégradé au Copper), jeu devant en double tampon  ; mode fixe (0.14) : décor immobile, 15 couleurs par bande de lignes (~270 couleurs) | 0.10.0 |
 | `fa_stars` | champs d'étoiles en couches (parallaxe), au processeur | 0.10.0 |
 | `fa_mini` | petits objets (tirs, bonus) au processeur, 8 décalages préparés, plans utilisés seulement | 0.11.0 |
-| `fa_spmux` | petits objets sur 2 sprites matériels multiplexés (balles), rien à effacer | 0.13.0 |
+| `fa_spmux` | petits objets sur des sprites matériels multiplexés (balles), rien à effacer ; liste en assembleur, 2 paires (0.15) | 0.13.0 |
+| `fa_boxes` | collisions de boîtes en série (tirs contre ennemis), en assembleur | 0.15.0 |
 | `fa_bobs` | BOBs d'un jeu (ennemis, explosions) dessinés au blitter, effacés par rectangles, une liste par tampon | 0.12.0 |
 | `fa_audio` | musique ProTracker (ptplayer de Frank Wille, domaine public) et banques de bruitages, `tools/fa_mod.py`, `tools/fa_sons.py` | 0.6.0 |
 | `fa_file` | chargement des fichiers, mémoire chip libre, fermeture du Workbench | 0.2.0 |

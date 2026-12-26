@@ -27,7 +27,6 @@ static UWORD  trace_mc[2][FA_STARS_MAX];
 static UWORD  ntrace[2];
 static ULONG  graine = 0x1972C64UL;
 static UWORD  trou0 = 1, trou1 = 0;     /* bande sans étoiles (vide par défaut) */
-static const UBYTE masque_bit[8] = { 0x80, 0x40, 0x20, 0x10, 0x08, 0x04, 0x02, 0x01 };
 
 static UWORD hasard(void)
 {
@@ -59,60 +58,45 @@ void fa_stars_hole(UWORD y0, UWORD y1) { trou0 = y0; trou1 = y1; }
 
 void fa_stars_forget(void) { ntrace[0] = ntrace[1] = 0; }
 
+/* la boucle est en assembleur (asm/fa_stars_asm.s) ; même structure : ne pas réordonner */
+void fa__stars(void *ctx);
+static struct {
+    UBYTE *base; ULONG rb, rb2, rb3;
+    ULONG *ex, *eoff; UBYTE *eattr;
+    UWORD n, sh; ULONG libre1;
+    ULONG t0, t1, larg;
+    UBYTE **trace_o; UWORD *trace_mc;
+    UWORD ntrace, nsortie;
+    UWORD *sorties;
+    UWORD n_effacer, libre2;
+    ULONG pas[FA_STARS_COUCHES];
+} c;
+static UWORD sorties[FA_STARS_MAX];
+
 void fa_stars_draw(fa_bitmap *bm, UWORD tampon, UWORD vitesse)
 {
-    UWORD i, n, rb = bm->rowbytes, mod = bm->modulo;
-    ULONG rb2 = (ULONG)rb * 2, rb3 = (ULONG)rb * 3;
-    ULONG larg = (ULONG)(zx1 - zx0) << 8, pas[FA_STARS_COUCHES];
-    ULONG t0 = 1, t1 = 0, *px, *po;
-    UBYTE *base = bm->planes + (zx0 >> 3), *pa, **to;
-    UWORD *tmc, sh = (UWORD)(zx0 & 7);
+    UWORD i, mod = bm->modulo;
     tampon &= 1;
-    to = trace_o[tampon]; tmc = trace_mc[tampon];
-
-    /* effacer ce que ce tampon montrait : seulement les plans de la couleur */
-    for (n = ntrace[tampon]; n; n--) {
-        UBYTE *o = *to++;
-        UWORD v = *tmc++;
-        UBYTE m = (UBYTE)~(v >> 8);
-        if (v & 1) o[0] &= m;
-        if (v & 2) o[rb] &= m;
-        if (v & 4) o[rb2] &= m;
-        if (v & 8) o[rb3] &= m;
-    }
     if (mod != modulo_vu) {                       /* décalages des lignes, une fois */
         for (i = 0; i < nb; i++) eoff[i] = (ULONG)ey[i] * mod;
         modulo_vu = mod;
     }
-    for (i = 0; i < FA_STARS_COUCHES; i++) pas[i] = ((ULONG)vitesse * facteur[i]) >> 8;
-    if (trou0 <= trou1) { t0 = (ULONG)trou0 * mod; t1 = (ULONG)trou1 * mod; }
-
-    to = trace_o[tampon]; tmc = trace_mc[tampon];
-    px = ex; po = eoff; pa = eattr;
-    for (i = nb; i; i--) {
-        ULONG xx = *px, dx = pas[*pa >> 4], off;
-        UWORD x, c;
-        UBYTE *o, m;
-        if (xx >= dx) xx -= dx;
-        else {                                    /* sortie à gauche : revient à droite */
-            UWORD y = (UWORD)(zy0 + hasard() % (zy1 - zy0 + 1));
-            xx = xx + larg - dx;
-            ey[px - ex] = y;
-            *po = (ULONG)y * mod;
-        }
-        *px++ = xx;
-        off = *po++;
-        c = *pa++ & 15;
-        if (off >= t0 && off <= t1) continue;     /* bande réservée (message) */
-        x = (UWORD)((xx >> 8) + sh);
-        o = base + off + (x >> 3);
-        m = masque_bit[x & 7];
-        if (c & 1) o[0] |= m;
-        if (c & 2) o[rb] |= m;
-        if (c & 4) o[rb2] |= m;
-        if (c & 8) o[rb3] |= m;
-        *to++ = o;
-        *tmc++ = (UWORD)((m << 8) | c);
+    c.base = bm->planes + (zx0 >> 3);
+    c.rb = bm->rowbytes; c.rb2 = c.rb * 2; c.rb3 = c.rb * 3;
+    c.ex = ex; c.eoff = eoff; c.eattr = eattr;
+    c.n = nb; c.sh = (UWORD)(zx0 & 7);
+    c.t0 = 1; c.t1 = 0;
+    if (trou0 <= trou1) { c.t0 = (ULONG)trou0 * mod; c.t1 = (ULONG)trou1 * mod; }
+    c.larg = (ULONG)(zx1 - zx0) << 8;
+    c.trace_o = trace_o[tampon]; c.trace_mc = trace_mc[tampon];
+    c.n_effacer = ntrace[tampon];
+    c.sorties = sorties;
+    for (i = 0; i < FA_STARS_COUCHES; i++) c.pas[i] = ((ULONG)vitesse * facteur[i]) >> 8;
+    fa__stars(&c);
+    ntrace[tampon] = c.ntrace;
+    for (i = 0; i < c.nsortie; i++) {             /* revenues à droite : une nouvelle ligne */
+        UWORD k = sorties[i], y = (UWORD)(zy0 + hasard() % (zy1 - zy0 + 1));
+        ey[k] = y;
+        eoff[k] = (ULONG)y * mod;
     }
-    ntrace[tampon] = (UWORD)(to - trace_o[tampon]);
 }

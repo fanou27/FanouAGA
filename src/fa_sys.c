@@ -19,6 +19,7 @@ struct IntuitionBase *IntuitionBase;
 /* partagés avec les routines en assembleur (fa_sys_asm.s, fa_input_asm.s) */
 volatile ULONG fa_frames;
 void (*volatile fa_vbl_cb)(void);
+void (*volatile fa_blit_cb)(void);     /* fin d'un blit : la file de fa_bobs (0.15) */
 extern void  fa_l3_handler(void);
 extern void  fa_l2_handler(void);
 extern ULONG fa_get_vbr(void);
@@ -165,10 +166,12 @@ int fa_init(UWORD options)
 
     fa_frames = 0;
     fa_key_flush();
-    FA_REG(FA_INTENA) = FA_INT_SET | FA_INT_MASTER | FA_INT_VERTB | FA_INT_PORTS;
-    /* BLTPRI : le blitter passe avant le processeur sur le bus chip. Le processeur
-       attend de toute façon la fin du blitter la plupart du temps. */
-    FA_REG(FA_DMACON) = FA_DMA_SET | FA_DMA_MASTER | FA_DMA_BLITTER | FA_DMA_BLTPRI;
+    FA_REG(FA_INTENA) = FA_INT_SET | FA_INT_MASTER | FA_INT_VERTB | FA_INT_PORTS | 0x0040;  /* + BLIT */
+    /* Pas de BLTPRI : le blitter laisse un accès sur quatre au processeur. Depuis 0.15,
+       les BOBs passent par une file (fa_bobs.c) et le processeur travaille pendant ce temps
+       (tirs, collisions, balles) : il doit pouvoir lire la mémoire chip. */
+    FA_REG(FA_DMACON) = FA_DMA_SET | FA_DMA_MASTER | FA_DMA_BLITTER;
+    FA_REG(FA_DMACON) = FA_DMA_BLTPRI;    /* au cas où le système l'aurait laissé */
     pris = 1;
     return 1;
 }

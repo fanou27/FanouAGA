@@ -55,4 +55,9 @@ int  fa_mini_draw(const fa_mini *m, WORD x, WORD y);
 /* Oublie ce qui a été dessiné (après avoir effacé l'écran). */
 void fa_mini_forget(void);
 
+/* Toute une liste d'objets d'un coup (en assembleur : bien plus rapide sans mémoire fast),
+   même travail que fa_mini_draw pour chacun. (0.15) */
+typedef struct { const fa_mini *m; WORD x, y; } fa_minobj;
+void fa_mini_draw_list(const fa_minobj *objets, UWORD n);
+
 #endif

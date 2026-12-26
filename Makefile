@@ -23,7 +23,7 @@ ASFLAGS = -quiet -Fhunk -m68020 -nowarn=62
 LDLIBS  = -lamiga
 
 MODULES = fa_sys fa_mem fa_time fa_input fa_copper fa_screen fa_palette fa_file fa_image fa_blit fa_sprite fa_text fa_audio fa_dpf fa_stars fa_mini fa_bobs fa_spmux
-ASMS    = fa_sys_asm fa_input_asm ptplayer fa_mini_asm
+ASMS    = fa_sys_asm fa_input_asm ptplayer fa_mini_asm fa_spmux_asm fa_stars_asm fa_boxes_asm
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
