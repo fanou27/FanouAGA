@@ -28,6 +28,13 @@ int  fa_init(UWORD options);
 /* Rend la machine au système. Sans effet si fa_init() n'a pas réussi. */
 void fa_quit(void);
 
+/* 0.17.0 : une PAUSE du jeu pour passer par le système (écrire un fichier : fopen,
+   fwrite...), sans rien fermer. Écran vide (gris) et son coupé pendant la pause. Après
+   fa_sys_resume() : remontrer l'écran (fa_dpf_show, fa_screen_show...) et relancer la
+   musique (fa_mod_play). */
+void fa_sys_pause(void);
+void fa_sys_resume(void);
+
 /* Ce que fa_init() a trouvé (valables aussi avant, après un fa_detect()). */
 void fa_detect(void);
 int  fa_has_aga(void);     /* 1 si le chipset est AGA (Lisa)      */

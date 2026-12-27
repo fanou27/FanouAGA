@@ -1,5 +1,11 @@
 # Historique de FanouAGA
 
+## 0.17.1 (27 décembre 2026) - Pause système
+
+- `fa_sys_pause()` / `fa_sys_resume()` : rendre la main au système un instant pour écrire un
+  fichier (les meilleurs scores d'un jeu) sans tout fermer. Écran vide (gris) et son coupé pendant
+  la pause ; ensuite, remontrer l'écran et relancer la musique.
+
 ## 0.17.0 (27 décembre 2026) - Deux modes d'écran dans la même partie
 
 - `fa_dpf_open2(a, b)` : ouvre le double champ de jeu en DEUX modes (par exemple a = décor

@@ -179,6 +179,61 @@ int fa_init(UWORD options)
 void (*fa__audio_fin)(void);
 void *fa__vbr(void) { return vbr; }
 
+/* 0.17.0 : rendre la main au système un instant (écrire un fichier : les meilleurs
+   scores) sans tout fermer. L'écran devient vide (gris) le temps de la pause (le système
+   recharge sa propre liste copper), le son est coupé ; fa_sys_resume() remet nos
+   interruptions et notre DMA, puis il faut remontrer l'écran (fa_dpf_show...) et
+   relancer la musique. */
+static int en_pause, son_avant;
+static UWORD p_intena, p_dmacon;
+int fa_audio_init(void);
+
+void fa_sys_pause(void)
+{
+    if (!pris || en_pause) return;
+    son_avant = fa__audio_fin != NULL;
+    if (fa__audio_fin) fa__audio_fin();            /* ptplayer rend le vecteur de niveau 6 */
+    attendre_blitter();
+    p_intena = FA_REG(FA_INTENAR);
+    p_dmacon = FA_REG(FA_DMACONR);
+    FA_REG(FA_INTENA) = 0x7fff;
+    FA_REG(FA_INTREQ) = 0x7fff;
+    FA_REG(FA_INTREQ) = 0x7fff;
+    FA_REG(FA_DMACON) = 0x7fff;
+    vbr[VECT_NIVEAU2] = anc_niveau2;
+    vbr[VECT_NIVEAU3] = anc_niveau3;
+    FA_REG(FA_FMODE)  = 0;
+    FA_REG(FA_BPLCON3) = 0x0c00;
+    FA_REG(FA_BPLCON4) = 0x0011;
+    FA_REG32(FA_COP1LC) = (ULONG)GfxBase->copinit;
+    FA_REG(FA_COPJMP1) = 0;
+    FA_REG(FA_DMACON) = 0x8000 | anc_dmacon;
+    FA_REG(FA_INTENA) = 0x8000 | anc_intena;
+    DisownBlitter();
+    Permit();
+    en_pause = 1;
+}
+
+void fa_sys_resume(void)
+{
+    if (!pris || !en_pause) return;
+    OwnBlitter();
+    WaitBlit();
+    Forbid();
+    FA_REG(FA_INTENA) = 0x7fff;
+    FA_REG(FA_INTREQ) = 0x7fff;
+    FA_REG(FA_INTREQ) = 0x7fff;
+    attendre_blitter();
+    FA_REG(FA_DMACON) = 0x7fff;
+    vbr[VECT_NIVEAU2] = (APTR)fa_l2_handler;
+    vbr[VECT_NIVEAU3] = (APTR)fa_l3_handler;
+    fa_key_flush();
+    FA_REG(FA_INTENA) = (UWORD)(FA_INT_SET | (p_intena & 0x7fff));
+    FA_REG(FA_DMACON) = (UWORD)(FA_DMA_SET | (p_dmacon & 0x7fff));
+    en_pause = 0;
+    if (son_avant) fa_audio_init();
+}
+
 void fa_quit(void)
 {
     if (fa__audio_fin) fa__audio_fin();          /* le son d'abord : il a son propre vecteur */
