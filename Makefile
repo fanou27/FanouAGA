@@ -178,12 +178,15 @@ cle-terrier: terrier-hdf
 	@echo "Games/Terrier.hdf, Terrier.cfg et Games/Terrier/ en place ; clé démontée."
 # Réparer seulement Games/Terrier.cfg (la THEA le réécrit si on ouvre « Réglages du jeu »
 # pendant le Terrier : les lignes TERRIER:/GAMES: disparaissent et seul fa_link reste au menu).
+# 0.16.1 : vérifie aussi les 8 Mo de mémoire fast (fastmem_size=8) : sans elle, les jeux du
+# Terrier vont deux fois moins vite.
 #   make terrier-cfg CLE=/media/fanou/A1200        vérifie, répare si besoin ; ne démonte pas la clé
 TERRIER_CFG_LIGNES = 'filesystem2=rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nuaehf1=dir,rw,DH1:TERRIER:/tmp/mnt/usb0/Games/Terrier,-128\nfilesystem2=rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\nuaehf2=dir,rw,DH2:GAMES:/tmp/mnt/usb0/Games,-128\n'
 terrier-cfg:
 	@test -n "$(CLE)" -a -d "$(CLE)/Games" || { echo "Clé THEA1200 introuvable : make terrier-cfg CLE=/media/..."; exit 1; }
 	@n=$$(grep -c -E "TERRIER|GAMES" "$(CLE)/Games/Terrier.cfg" 2>/dev/null); n=$${n:-0}; \
-	if [ "$$n" -ge 4 ]; then echo "Terrier.cfg est bon ($$n lignes TERRIER/GAMES) : rien à faire."; \
+	f=$$(grep -c "^fastmem_size=8" "$(CLE)/Games/Terrier.cfg" 2>/dev/null); f=$${f:-0}; \
+	if [ "$$n" -ge 4 ] && [ "$$f" -ge 1 ]; then echo "Terrier.cfg est bon ($$n lignes TERRIER/GAMES, 8 Mo de mémoire fast) : rien à faire."; \
 	else cp "$(CLE)/Games/Terrier.cfg" "$(CLE)/Games/Terrier.cfg.thea" 2>/dev/null || true; \
 	     cp tools/thea-serie.cfg "$(CLE)/Games/Terrier.cfg" && printf $(TERRIER_CFG_LIGNES) >> "$(CLE)/Games/Terrier.cfg" && sync; \
 	     echo "Terrier.cfg réparé (la version écrite par la THEA est gardée dans Terrier.cfg.thea)."; fi

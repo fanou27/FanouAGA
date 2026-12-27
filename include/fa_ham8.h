@@ -1,5 +1,7 @@
 /*
- * FanouAGA - fa_ham8.h : une image HAM8 plein écran (262 144 couleurs à la fois).
+ * FanouAGA - fa_ham8.h : une image HAM8 plein écran (262 144 couleurs à la fois),
+ * ou 256 couleurs indexées si l'image en a plus de 64 (0.16.2 : marche sur toutes les machines ;
+ * l'émulateur de la THEA1200 n'affiche pas le HAM8 comme FS-UAE).
  * (c) 2026 ALONSO Stéphane [Fanou] - licence MIT, voir LICENSE.
  *
  * HAM8 : 8 plans ; les 2 bits du bas disent quoi faire du pixel (00 : couleur de base

@@ -1,5 +1,35 @@
 # Historique de FanouAGA
 
+## 0.17.0 (27 décembre 2026) - Deux modes d'écran dans la même partie
+
+- `fa_dpf_open2(a, b)` : ouvre le double champ de jeu en DEUX modes (par exemple a = décor
+  fixe, b = défilement en bandes), et `fa_dpf_mode(k)` passe de l'un à l'autre à la trame.
+  PF1 est commun aux deux modes (384 pixels, premier pixel visible en x = 64) : le jeu ne
+  change rien à ses coordonnées. PF2 : une seule mémoire, de la taille du plus grand mode.
+  La palette, les pointeurs des sprites et leur banque suivent le mode montré.
+- Les bandes de palette (`pal_lignes` : 15 couleurs de PF2 toutes les N lignes) marchent
+  maintenant aussi en mode défilement.
+- `fa_spmux_channels(2 ou 4)` : le multiplexeur de sprites peut se limiter à la 1re paire
+  (en mode défilement, la paire 3 n'apparaît pas).
+- `fa_dpf_open` (un seul mode) est inchangé.
+
+## 0.16.2 (26 décembre 2026) - Écran titre sur la THEA
+
+- `fa_ham8_show()` allume le DMA des plans et des sprites (`fa_init` les coupe) : le premier
+  affichage restait noir dans FS-UAE, ou montrait n'importe quoi.
+- `fa_ham8_show()` et `fa_dpf_show()` changent de liste copper à la trame (`fa_wait_vbl`).
+- `fa_ham8` affiche aussi une image **256 couleurs indexées** (8 plans, sans HAM) dès que
+  l'image a plus de 64 couleurs ; `tools/fa_ham8.py --indexe` la fabrique (tramage
+  Floyd-Steinberg). L'émulateur de la THEA1200 ne lit pas les bits de contrôle HAM8 au même
+  endroit que FS-UAE (image « psychédélique ») : pour une image qui doit marcher partout,
+  prendre le 256 couleurs.
+
+## 0.16.1 (26 décembre 2026) - La mémoire fast du Terrier
+
+- `make terrier-cfg CLE=...` vérifie aussi que `Games/Terrier.cfg` donne 8 Mo de mémoire fast
+  (`fastmem_size=8`, avec `chipmem_size=4` = 2 Mo de chip) et le répare sinon. La THEA réécrit
+  ce fichier si on ouvre « Réglages du jeu » pendant Le Terrier.
+
 ## 0.16.0 (26 décembre 2026) - HAM8 et BOBs en série
 
 - **`fa_ham8`** (nouveau) : une image HAM8 plein écran (262 144 couleurs à la fois), avec sa

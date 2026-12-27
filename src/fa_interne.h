@@ -10,6 +10,7 @@
    [BPLCON3, banque][32 x COLOR, bits forts][BPLCON3, banque|LOCT][32 x COLOR, bits faibles]. */
 UWORD fa__pal_words(UWORD ncouleurs);                 /* mots nécessaires        */
 void  fa__pal_build(UWORD *zone, UWORD ncouleurs);    /* écrit les MOVE, en noir */
+void  fa__pal_use(UWORD *zone, UWORD ncouleurs);      /* 0.17 : zone déjà construite, couleurs réécrites */
 /* sprites (fa_sprite.c) et liste copper de l'écran (fa_screen.c) */
 UWORD *fa__spr_data(UWORD sprite);        /* données DMA du sprite 0..7 (ou un sprite vide) */
 UWORD *fa__spr_vide(void);

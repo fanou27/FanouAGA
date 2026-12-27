@@ -33,6 +33,14 @@ void fa__pal_build(UWORD *z, UWORD n)
     ncoul = (UWORD)(nb * 32);
 }
 
+/* 0.17.0 : une autre zone déjà construite (fa_dpf à deux modes) ; on y réécrit les couleurs */
+void fa__pal_use(UWORD *z, UWORD n)
+{
+    zone = z;
+    ncoul = (UWORD)(((n + 31) / 32) * 32);
+    fa_pal_level(niveau);
+}
+
 /* écrit une couleur (déjà mise au niveau) dans la liste copper */
 static void ecrire(UWORD i, ULONG c)
 {

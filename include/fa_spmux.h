@@ -30,6 +30,9 @@
 int  fa_spmux_init(UWORD paire, UWORD objets_par_canal);
 /* deux paires, 4 canaux : 4 objets sur les mêmes lignes (paire 3 : couleurs 253 à 255) (0.15) */
 int  fa_spmux_init2(UWORD paire0, UWORD paire1, UWORD objets_par_canal);
+/* 0.17.0 : n'utiliser que 2 canaux (la 1re paire) ou de nouveau 4 ; par exemple avec
+   fa_dpf en mode défilement, où la paire 3 n'apparaît pas. Prend effet au prochain begin. */
+void fa_spmux_channels(UWORD n);
 void fa_spmux_begin(void);
 int  fa_spmux_add(const UWORD *image, UWORD h, WORD x, WORD y);   /* x, y : coin, en pixels d'écran */
 void fa_spmux_end(void);

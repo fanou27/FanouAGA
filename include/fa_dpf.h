@@ -58,13 +58,22 @@ typedef struct {
        sprites. PF1 fait 384 pixels (marge cachée de 64 : FA_DPF_MARGE_FIXE), PF2
        pf2_largeur (320). nbandes et bande[] sont ignorés. */
     UWORD fixe;
-    /* 0.14.0, mode fixe : toutes les pal_lignes lignes, le copper change les 15 couleurs
+    /* 0.14.0 (0.17.0 : aussi en défilement) : toutes les pal_lignes lignes, le copper change les 15 couleurs
        de PF2 (pendant le retour du faisceau) : un décor de 15 couleurs PAR BANDE, soit
        des centaines de couleurs sur l'écran. 0 = une seule palette. */
     UWORD pal_lignes;
 } fa_dpf_conf;
 
 int        fa_dpf_open(const fa_dpf_conf *c);  /* avant fa_init() : mémoire chip et listes copper */
+/* 0.17.0 : DEUX modes dans la même partie, par exemple a = fixe (pal_lignes 12) et b =
+   défilement en bandes (parallaxe). PF1 commun : 384 pixels, premier pixel visible en
+   x = FA_DPF_MARGE_FIXE (64) dans les DEUX modes. PF2 : une seule mémoire, de la taille du
+   plus grand ; sa géométrie (fa_dpf_pf2()) dépend du mode : redessinez le décor après
+   fa_dpf_mode(). Même hauteur pour a et b. On démarre dans le mode 0 (a).
+   Attention : en mode défilement, la paire de sprites 3 n'apparaît pas (fa_spmux_channels). */
+int        fa_dpf_open2(const fa_dpf_conf *a, const fa_dpf_conf *b);
+void       fa_dpf_mode(UWORD k);               /* 0 = a, 1 = b ; à la trame suivante, défilement remis à 0 */
+UWORD      fa_dpf_current(void);               /* le mode montré                                   */
 void       fa_dpf_show(void);                  /* après fa_init() : l'écran apparaît               */
 void       fa_dpf_swap(void);                  /* montre PF1 de derrière et applique le défilement */
 fa_bitmap *fa_dpf_back(void);                  /* PF1 où l'on dessine                              */
@@ -80,8 +89,9 @@ ULONG fa_scroll_get(UWORD bande);
 /* Couleur du fond (couleur 0) à partir de cette ligne de l'écran (0 = première ligne
    visible). 4 bits par composante dans la liste (l'AGA recopie les bits forts). */
 void  fa_raster_color(UWORD ligne, ULONG rgb);
-/* 0.14.0, mode fixe avec pal_lignes : couleur i (1 à 15) de PF2 dans la bande b
-   (b >= 1 ; la bande 0 prend la palette normale, couleurs 17 à 31). 12 bits. */
+/* 0.14.0, mode fixe avec pal_lignes (0.17.0 : aussi en défilement) : couleur i (1 à 15)
+   de PF2 dans la bande b (b >= 1 ; la bande 0 prend la palette normale, couleurs 17 à 31).
+   12 bits. Écrit dans le mode courant. */
 void  fa_dpf_band_color(UWORD bande, UWORD i, ULONG rgb);
 UWORD fa_dpf_bands(void);                      /* nombre de bandes de palette */
 

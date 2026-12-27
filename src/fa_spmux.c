@@ -16,6 +16,7 @@ static fa_sprpair *paire[2];
 static UWORD *liste[2][CANAUX_MAX];  /* [tampon][canal] */
 static ULONG  capacite;              /* mots d'une liste */
 static UWORD  tampon;
+static UWORD  canaux_max;
 
 /* l'état des canaux (lu et écrit aussi par asm/fa_spmux_asm.s : ne pas réordonner) */
 static struct {
@@ -37,7 +38,7 @@ int fa_spmux_init2(UWORD p0, UWORD p1, UWORD objets)
 {
     UWORD t, c;
     ULONG mots = (ULONG)objets * (8 + 16 * MOTS_LIGNE) + 16;   /* objets de 16 lignes au plus */
-    st.canaux = (UWORD)(p1 <= 3 ? 4 : 2);
+    st.canaux = canaux_max = (UWORD)(p1 <= 3 ? 4 : 2);
     paire[0] = fa_pair_alloc(p0, 1);
     if (!paire[0]) return 0;
     if (st.canaux == 4) { paire[1] = fa_pair_alloc(p1, 1); if (!paire[1]) return 0; }
@@ -53,6 +54,22 @@ int fa_spmux_init2(UWORD p0, UWORD p1, UWORD objets)
 }
 
 int fa_spmux_init(UWORD n, UWORD objets) { return fa_spmux_init2(n, 0xffff, objets); }
+
+void fa_spmux_channels(UWORD n)
+{
+    UWORD t, c;
+    if (n != 2 && n != 4) return;
+    if (n > canaux_max) n = canaux_max;
+    if (n == st.canaux) return;
+    st.canaux = n;
+    if (n == 2 && canaux_max == 4) {             /* la 2e paire : des listes vides */
+        for (t = 0; t < 2; t++)
+            for (c = 2; c < 4; c++) memset(liste[t][c], 0, 16);
+        paire[1]->spr[0] = liste[0][2];
+        paire[1]->spr[1] = liste[0][3];
+        fa__spr_pointers();
+    }
+}
 
 void fa_spmux_begin(void)
 {
