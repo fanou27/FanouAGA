@@ -1,5 +1,27 @@
 # Historique de FanouAGA
 
+## 0.18.0 (28 décembre 2026) - fa_net : les jeux par le réseau
+
+- Nouveau programme Amiga `fa_net` (tools/amiga/fa_net.c) : reçoit des fichiers de la tour
+  par TCP (bsdsocket.library : `bsdsocket_emu=true` dans Amiberry, Roadshow, AmiTCP...).
+  Protocole FANET1, port 6800 ; adresse dans `PROGDIR:fa_net.cfg` ou en argument.
+  Seuls les fichiers changés passent (taille + CRC32), les dossiers sont créés, rien n'est effacé.
+- Nouveau serveur `tools/fa_netserve.py` (`--fichier`, `--dossier`, `--terrier`, `--toujours`) ;
+  il n'envoie jamais de `*.sco` / `*.sav` : les scores et parties restent sur l'Amiga.
+- `make terrier-reseau JEU=...` sert un jeu du Terrier ; `make terrier-fa_net` fabrique
+  l'entrée « fa_net (réseau) » du Terrier (vignette, fa_net.cfg avec l'adresse de la tour).
+- Testé dans FS-UAE (bsdsocket) et, pour la pile réseau, sur la THEA1200 (Pandory1200 + RTL8153).
+
+## 0.17.2 (27 décembre 2026) - Les scores ne sont plus effacés à la mise à jour d'un jeu
+
+- `make terrier-cle` (via `terrier_jeu.py`) remplaçait tout le dossier du jeu sur la clé :
+  les meilleurs scores écrits par le jeu (`*.sco`) disparaissaient. Ils sont maintenant
+  recopiés dans la nouvelle version (et les parties `*.sav`).
+- NanoMig : `make nanomig-ajouter` garde les scores déjà dans `dist/dh0.hdf`, et
+  `make nanomig-sd` reprend ceux de la carte SD (écrits sur la Nano / la 60K) avant d'y
+  copier la nouvelle image. Nouvel outil `tools/garder_sauvegardes.py`.
+- Par le câble (`make terrier-envoyer`), rien n'était effacé : pas de changement.
+
 ## 0.17.1 (27 décembre 2026) - Pause système
 
 - `fa_sys_pause()` / `fa_sys_resume()` : rendre la main au système un instant pour écrire un

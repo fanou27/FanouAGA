@@ -33,11 +33,17 @@ EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
 DONNEES = data/police.faf data/demo.mod data/demo.fsb
 
-all: $(LIB) $(EXEMPLES:%=build/%) build/fa_link
+all: $(LIB) $(EXEMPLES:%=build/%) build/fa_link build/fa_net
 
 # fa_link : le récepteur série à lancer sur la THEA1200 (voir tools/fa_send.py)
 build/fa_link: tools/amiga/fa_link.c | build/obj
 	$(CC) +aos68k -c99 -O2 -cpu=68000 -I$(NDK)/Include_H $< -o $@ -lamiga
+
+# 0.18 : fa_net, la même chose PAR LE RÉSEAU (bsdsocket.library), voir tools/fa_netserve.py.
+# Les messages ont des accents : la source (UTF-8) passe en Latin-1, le jeu de l'Amiga.
+build/fa_net: tools/amiga/fa_net.c | build/obj
+	iconv -f utf-8 -t latin1 $< > build/obj/fa_net_l1.c
+	$(CC) +aos68k -c99 -O2 -cpu=68000 -I$(NDK)/Include_H build/obj/fa_net_l1.c -o $@ -lamiga
 
 build/obj/%.o: src/%.c include/*.h src/fa_interne.h | build/obj
 	$(CC) $(CFLAGS) -c $< -o $@
@@ -198,6 +204,16 @@ terrier-ajouter:
 	python3 tools/terrier_jeu.py "$(JEU)" --cle "$(CLE)"
 terrier-envoyer:
 	python3 tools/terrier_jeu.py "$(JEU)" --cable --port $(FA_PORT)
+# 0.18 : par le réseau (THEA + Pandory + Amiberry FanouNet) : sur l'Amiga, lancer fa_net
+terrier-reseau:
+	python3 tools/fa_netserve.py --terrier "$(JEU)"
+# l'entrée « fa_net » du Terrier (à mettre dans Games/Terrier/ ; FanouNet le fait) ;
+# fa_net.cfg contient l'adresse de la tour : FA_NET_SERVEUR=192.168.1.95 pour la choisir
+FA_NET_SERVEUR ?= $(shell hostname -I 2>/dev/null | cut -d' ' -f1)
+terrier-fa_net: build/fa_net
+	rm -rf build/terrier/fa_net && mkdir -p build/terrier/fa_net
+	cp build/fa_net tools/terrier-fa_net/terrier.txt tools/terrier-fa_net/vignette.png build/terrier/fa_net/
+	printf 'serveur=%s\nport=6800\n' "$(FA_NET_SERVEUR)" > build/terrier/fa_net/fa_net.cfg
 # (pas depuis fa_link du Terrier : on ne réécrit pas l'image qui tourne ; fa_link.adf du carrousel)
 send-terrier: terrier-hdf
 	python3 tools/fa_send.py --port $(FA_PORT) --fichier $(TERRIER_HDF)=GAMES:Terrier.hdf
@@ -246,8 +262,7 @@ terrier-nanomig: all
 nanomig-ajouter:
 	bash tools/terrier_nanomig.sh ajouter "$(JEU)"
 nanomig-sd:
-	@test -n "$(SD)" -a -d "$(SD)" || { echo "Carte SD introuvable : make nanomig-sd SD=/media/fanou/..."; exit 1; }
-	cp dist/dh0.hdf "$(SD)/dh0.hdf" && sync && echo "dh0.hdf copié sur $(SD) : tu peux retirer la carte."
+	bash tools/terrier_nanomig.sh sd "$(SD)"
 
 # Ranger Games/ de la clé (voir tools/ranger_cle.sh) : d'abord voir, puis faire
 #   make ranger-cle CLE=/media/fanou/A1200          montre ce qui serait déplacé

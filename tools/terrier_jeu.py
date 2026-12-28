@@ -49,6 +49,11 @@ def main():
             if not os.path.isdir(os.path.join(a.cle, "Games")):
                 sys.exit(f"{a.cle}/Games introuvable : est-ce bien la clé de la THEA1200 ?")
             if os.path.exists(cible):
+                # 0.17.1 : les meilleurs scores (*.sco) et parties (*.sav) écrits par le jeu
+                # sur la clé passent dans la nouvelle version au lieu d'être effacés
+                sys.path.insert(0, ici)
+                from garder_sauvegardes import dossier as garder_dossier
+                garder_dossier(cible, dst)
                 shutil.rmtree(cible)
             shutil.copytree(dst, cible)
             print(f"Games/Terrier/{nom}/ : {len(fichiers)} fichiers copiés")

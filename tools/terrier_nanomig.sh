@@ -20,6 +20,9 @@ X="xdftool $HDF open part=DH0"
 copier_jeu() {
     local src=${1%/} n; n=$(basename "$src")
     [ -f "$src/terrier.txt" ] || { echo "  ($n ignoré : pas de terrier.txt)"; return 0; }
+    # 0.17.1 : les scores (*.sco) déjà dans l'image restent
+    local G; G=$(mktemp -d)
+    python3 tools/garder_sauvegardes.py extraire "$HDF" "$G" >/dev/null 2>&1 || true
     $X + delete "Jeux/$n" all >/dev/null 2>&1 || true
     $X + makedir "Jeux/$n" >/dev/null
     ( cd "$src" && find . -mindepth 1 -type d | sort ) | while read -r r; do
@@ -36,10 +39,25 @@ copier_jeu() {
           *) $X + write "$src/$r" "Jeux/$n/$r" >/dev/null ;;
         esac
     done
+    [ -d "$G/Jeux/$n" ] && python3 tools/garder_sauvegardes.py remettre "$HDF" "$G" | grep -v "^0 " || true
+    rm -rf "$G"
     echo "  Jeux/$n ($(du -sh "$src" | cut -f1))"
 }
 
-if [ "$MODE" = ajouter ]; then
+if [ "$MODE" = sd ]; then
+    # 0.17.1 : copier dh0.hdf sur la carte SD SANS perdre les scores écrits sur la Nano / la 60K
+    SD=${2%/}
+    [ -n "$SD" ] && [ -d "$SD" ] || { echo "Carte SD introuvable : make nanomig-sd SD=/media/fanou/..."; exit 1; }
+    if [ -f "$SD/dh0.hdf" ]; then
+        G=$(mktemp -d)
+        echo "Scores de la carte SD :"
+        python3 tools/garder_sauvegardes.py extraire "$SD/dh0.hdf" "$G"
+        python3 tools/garder_sauvegardes.py remettre "$HDF" "$G"
+        rm -rf "$G"
+    fi
+    cp "$HDF" "$SD/dh0.hdf" && sync && echo "dh0.hdf copié sur $SD : tu peux retirer la carte."
+    exit 0
+elif [ "$MODE" = ajouter ]; then
     [ -f "$HDF" ] || { echo "$HDF absent : fais d'abord make terrier-nanomig"; exit 1; }
     [ -n "$2" ] && [ -d "$2" ] || { echo "make nanomig-ajouter JEU=dossier_du_jeu"; exit 1; }
     copier_jeu "$2"
