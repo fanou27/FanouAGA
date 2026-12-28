@@ -5,11 +5,32 @@ Bibliothèque C (et assembleur 68000) d'accès direct au matériel de l'**Amiga 
 Elle est faite pour porter des jeux sur un A1200 de base (68EC020 à 14 MHz, 2 Mo de chip, sans fast),
 et tourne donc aussi sur la THEA1200 et sous FS-UAE.
 
-Premier jeu qui l'utilise : **Les Reliques de Ramsès II** (dépôt séparé `ReliquesRamsesAGA`).
+Les jeux qui l'utilisent (chacun dans son dépôt) :
+
+| Jeu | Ce qu'il montre de FanouAGA |
+|---|---|
+| **Les Reliques de Ramsès II** (`ReliquesRamsesAGA`) | le premier : écran AGA, BOBs, sprites, son, moteur isométrique |
+| **F-TYPE AGA** (`FTypeAGA`) | shoot'em up : double playfield qui défile, étoiles, sprites multiplexés, HAM8, scores |
+| **KumiteAGA** (`KumiteAGA`) | jeu de combat : combattants vectoriels remplis au blitter dans les sprites (`fa_vec`) |
+| **Le Terrier** (`examples/06_terrier`) | le menu des jeux, sur la THEA1200 et sur NanoMig (Tang Nano 20K) |
+| **FanouNet** (`FanouNet`) | le réseau de la THEA (`fa_net` : les jeux servis par la tour) |
 
 (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 
-Version actuelle : **0.8.0** (fa_init() rappelable après fa_quit(), fa_link 1.4 : écrire une disquette par le câble série, écrêtage des BOB à droite, silhouettes de BOB, polices lissées). Historique : [`CHANGELOG.md`](CHANGELOG.md).
+Version actuelle : **0.20.0** (`fa_vec` : les plis des vêtements en un seul blit, l'effacement des sprites
+au processeur, les parties par lots de 8). Les dernières étapes :
+
+| Version | Nouveauté |
+|---|---|
+| 0.20.0 | `fa_vec` : plis des vêtements, ombre au sol, plus rapide (KumiteAGA 0.2) |
+| 0.19.0 | `fa_vec` : personnages en vecteurs, arêtes au 68020, remplissage au blitter, dans les sprites |
+| 0.18.0 | `fa_net` : les jeux et `fa_link` par le réseau (THEA1200 + Pandory + adaptateur Ethernet) |
+| 0.17.x | deux modes d'écran dans la même partie, pause système (`fa_sys_pause`), scores gardés |
+| 0.16.x | HAM8 et écran titre 256 couleurs, BOBs en série, la mémoire fast du Terrier |
+| 0.10 à 0.15 | double playfield, étoiles, petits objets, BOBs de shoot'em up, sprites multiplexés, collisions |
+| 0.9.x | Le Terrier (menu des jeux), La Crypte, WHDLoad, NanoMig |
+
+Tout l'historique : [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Le principe
 
