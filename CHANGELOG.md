@@ -1,5 +1,33 @@
 # Historique de FanouAGA
 
+## 0.20.0 (28 décembre 2026) - fa_vec : les plis des vêtements, l'ombre au sol
+
+- Les **plis** (l'ombre des vêtements, comme dans Kawagiri) : une partie marquée 0x80 se pose sur la partie
+  d'avant et ne touche que les plans où les deux couleurs diffèrent. Avec des tons clair / sombre qui ne
+  diffèrent que d'un bit (2-3, 4-5, 6-7), un pli = un seul blit. La 2e figure prend les couleurs 9 à 15
+  (mêmes bits que 1 à 7, plus le plan 3 « silhouette »).
+- `fa_vec_plis` : 0 pour ne pas dessiner les plis (environ 15 % plus rapide, pour un A1200 sans fast).
+- L'effacement des sprites se fait au processeur (32 bits par accès), seulement sur les lignes touchées.
+- Les parties vont par lots de 8 : toutes les arêtes, puis tous les blits.
+- Mesures (FS-UAE) : avec 8 Mo de fast, une figure par trame avec ses plis, ~255 lignes : 50 Hz ; A1200 de
+  base (2 Mo chip seulement), les deux figures sans plis à chaque image : ~570 lignes, 25 images/s.
+
+## 0.19.0 (28 décembre 2026) - fa_vec : des personnages en vecteurs, remplis au blitter
+
+- Nouveau module `fa_vec` (`include/fa_vec.h`, `src/fa_vec.c`, `asm/fa_vec_asm.s`) : un personnage n'existe
+  pas en image, seulement en contours. Une pose = des parties (polygones convexes d'une couleur) dans l'ordre
+  du dessin. Le 68020 trace les arêtes (un point par ligne, BFCHG), le blitter remplit (mode descendant,
+  remplissage inclusif) puis pose la partie dans les 4 plans d'une « figure » : deux paires de sprites
+  attachés côte à côte (128 pixels de large, 15 couleurs). Le décor n'est jamais redessiné.
+- Fichier FAV1 : palette (7 couleurs par figure), animations (une pose par trame à 50 Hz, drapeau « le coup
+  frappe »), poses avec boîtes de corps et de coup. Outil : `tools/kumite_vec.py` de KumiteAGA.
+- `fa_vec_load`, `fa_vec_anim`, `fa_vec_boxes`, `fa_vec_fig_alloc` (paires 0-1 ou 2-3), `fa_vec_palette`,
+  `fa_vec_draw` (miroir), `fa_vec_place`, `fa_vec_show` (double tampon), `fa_vec_move`, `fa_vec_hide`.
+- Optimisé pour l'A1200 de base (2 Mo chip, pas de fast) : arêtes et blits en assembleur, pas
+  d'interruption pendant les petits blits, effacement des seules lignes touchées, plan 3 « silhouette »
+  calculé une fois. Mesure : ~260 lignes par figure, soit 50 Hz si l'on redessine une figure par trame
+  à tour de rôle (chaque personnage à 25 images/s).
+
 ## 0.18.0 (28 décembre 2026) - fa_net : les jeux par le réseau
 
 - Nouveau programme Amiga `fa_net` (tools/amiga/fa_net.c) : reçoit des fichiers de la tour

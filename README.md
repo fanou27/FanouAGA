@@ -50,6 +50,7 @@ int main(void)
 | `fa_spmux` | petits objets sur des sprites matériels multiplexés (balles), rien à effacer ; liste en assembleur, 2 paires (0.15) | 0.13.0 |
 | `fa_boxes` | collisions de boîtes en série (tirs contre ennemis), en assembleur | 0.15.0 |
 | `fa_ham8` | image plein écran HAM8 ou 256 couleurs (écran titre), outil `tools/fa_ham8.py` (`--indexe` : 256 couleurs, marche partout) | 0.16.2 |
+| `fa_vec` | personnages vectoriels : poses en polygones (fichier FAV1), arêtes au 68020 et remplissage au blitter, dans 2 paires de sprites (128 px, 15 couleurs), miroir, double tampon ; plis des vêtements en un blit (0.20) | 0.19.0 |
 | `fa_bobs` | BOBs d'un jeu (ennemis, explosions) dessinés au blitter, effacés par rectangles, une liste par tampon | 0.12.0 |
 | `fa_audio` | musique ProTracker (ptplayer de Frank Wille, domaine public) et banques de bruitages, `tools/fa_mod.py`, `tools/fa_sons.py` | 0.6.0 |
 | `fa_file` | chargement des fichiers, mémoire chip libre, fermeture du Workbench | 0.2.0 |
