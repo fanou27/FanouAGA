@@ -1,0 +1,7 @@
+titre=Le son
+court=Exemple : son
+ligne=FanouAGA, n° 4 :
+ligne=musique MOD et
+ligne=bruitages (Paula).
+lancer=son
+ordre=33

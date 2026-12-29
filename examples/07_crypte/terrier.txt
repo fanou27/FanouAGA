@@ -1,0 +1,8 @@
+titre=La Crypte
+court=La Crypte
+ligne=Démo : 6 salles d'une
+ligne=crypte de château, une
+ligne=clé, une porte et un
+ligne=vieux manuscrit.
+lancer=crypte
+ordre=15

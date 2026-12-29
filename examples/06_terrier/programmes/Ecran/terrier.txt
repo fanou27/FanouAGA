@@ -1,0 +1,7 @@
+titre=L'écran AGA
+court=Exemple : écran
+ligne=FanouAGA, n° 1 :
+ligne=256 couleurs, palette
+ligne=et copper.
+lancer=ecran
+ordre=30

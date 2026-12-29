@@ -1,0 +1,9 @@
+titre=fa_net : le réseau
+court=fa_net (réseau)
+ligne=Reçoit du PC jeux et
+ligne=mises à jour par le
+ligne=réseau (Pandory +
+ligne=adaptateur Ethernet).
+lancer=fa_net >"CON:0/0/640/256/fa_net - reception par le reseau"
+fenetre=oui
+ordre=2

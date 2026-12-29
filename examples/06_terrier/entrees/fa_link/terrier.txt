@@ -1,0 +1,9 @@
+titre=fa_link : le câble
+court=fa_link (câble)
+ligne=Reçoit du PC jeux et
+ligne=fichiers. Tir ou clic
+ligne=gauche : retour, la
+ligne=liste est relue.
+lancer=fa_link TIR >"CON:0/0/640/256/fa_link - Tir ou clic gauche : retour au Terrier"
+fenetre=oui
+ordre=1

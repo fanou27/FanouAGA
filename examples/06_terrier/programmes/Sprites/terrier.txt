@@ -1,0 +1,7 @@
+titre=Les sprites
+court=Exemple : sprites
+ligne=FanouAGA, n° 3 :
+ligne=sprites AGA larges
+ligne=de 64 pixels.
+lancer=sprites
+ordre=32

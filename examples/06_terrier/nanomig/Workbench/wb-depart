@@ -1,0 +1,12 @@
+; Le Terrier passe la main au Workbench rangé dans Terrier:Workbench (même disque)
+Terrier:Workbench/C/Assign SYS: Terrier:Workbench
+Terrier:Workbench/C/Assign System: Terrier:Workbench
+Terrier:Workbench/C/Assign C: SYS:C
+Terrier:Workbench/C/Assign S: SYS:S
+Terrier:Workbench/C/Assign L: SYS:L
+Terrier:Workbench/C/Assign LIBS: SYS:Libs
+Terrier:Workbench/C/Assign DEVS: SYS:Devs
+Terrier:Workbench/C/Assign FONTS: SYS:Fonts
+Terrier:Workbench/C/Assign ENVARC: SYS:Prefs/Env-Archive
+CD SYS:
+Execute S:Startup-Sequence
