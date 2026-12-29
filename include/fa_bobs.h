@@ -26,7 +26,7 @@
 void fa_bobs_clip(WORD x0, WORD y0, WORD x1, WORD y1);   /* x1 et y1 exclus */
 void fa_bobs_begin(fa_bitmap *bm, UWORD tampon);
 int  fa_bobs_draw(const fa_bob *b, WORD x, WORD y);      /* ancre en (x, y) ; 0 = pas dessiné */
-void fa_bobs_forget(void);
+void fa_bobs_forget(void);   /* oublie les zones à effacer (après avoir redessiné tout l'écran) */
 /* Efface un rectangle aligné sur 16 pixels (tous les plans), au blitter. */
 void fa_blit_clear_rect(fa_bitmap *bm, const fa_rect *r);
 

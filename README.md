@@ -14,14 +14,16 @@ Les jeux qui l'utilisent (chacun dans son dépôt) :
 | **KumiteAGA** (`KumiteAGA`) | jeu de combat : combattants vectoriels remplis au blitter dans les sprites (`fa_vec`) |
 | **Le Terrier** (`examples/06_terrier`) | le menu des jeux, sur la THEA1200 et sur NanoMig (Tang Nano 20K) |
 | **FanouNet** (`FanouNet`) | le réseau de la THEA (`fa_net` : les jeux servis par la tour) |
+| **AmigaStudio** (`AmigaStudio`) | l'IDE des jeux AGA : chaque projet en garde une copie dans `lib/` (`fa_splash`) |
 
 (c) 2026 ALONSO Stéphane [Fanou] - licence MIT.
 
-Version actuelle : **0.20.0** (`fa_vec` : les plis des vêtements en un seul blit, l'effacement des sprites
-au processeur, les parties par lots de 8). Les dernières étapes :
+Version actuelle : **0.23.0** (`fa_map` : décors en tuiles, `fa_sprset` : images de sprites ; 0.22 : écran de démarrage dans le décor du Terrier).
+Les dernières étapes :
 
 | Version | Nouveauté |
 |---|---|
+| 0.21.0 | `fa_splash` : « Jeu développé avec AmigaStudio By Fanou », le coyote dans son badge |
 | 0.20.0 | `fa_vec` : plis des vêtements, ombre au sol, plus rapide (KumiteAGA 0.2) |
 | 0.19.0 | `fa_vec` : personnages en vecteurs, arêtes au 68020, remplissage au blitter, dans les sprites |
 | 0.18.0 | `fa_net` : les jeux et `fa_link` par le réseau (THEA1200 + Pandory + adaptateur Ethernet) |

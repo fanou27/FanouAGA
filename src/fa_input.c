@@ -26,6 +26,20 @@ void fa_key_flush(void)
 
 int fa_mouse_left(void) { return !(FA_CIAA_PRA & 0x40); }
 
+/* 0.24.0 : le déplacement de la souris depuis le dernier appel. JOY0DAT tient deux compteurs de
+   8 bits (x en bas, y en haut) que le matériel avance quand la souris bouge : on garde l'ancienne
+   valeur et on fait la différence (un octet signé : la souris ne fait jamais 128 pas en une trame). */
+static UWORD souris_avant;
+static int souris_pret;
+void fa_mouse_move(WORD *dx, WORD *dy)
+{
+    UWORD d = FA_REG(0x00A);
+    if (!souris_pret) { souris_avant = d; souris_pret = 1; }
+    *dx = (WORD)(BYTE)((d & 0xff) - (souris_avant & 0xff));
+    *dy = (WORD)(BYTE)((d >> 8) - (souris_avant >> 8));
+    souris_avant = d;
+}
+
 UWORD fa_joy_read(UWORD port)
 {
     /* JOY0DAT ($00A) ou JOY1DAT ($00C) : droite = bit 1, gauche = bit 9,

@@ -27,20 +27,20 @@ typedef struct {
 } fa_sprpair;
 
 fa_sprpair *fa_pair_alloc(UWORD n, UWORD hauteur);       /* avant fa_init() */
-void fa_pair_clear(fa_sprpair *p);
+void fa_pair_clear(fa_sprpair *p);   /* efface tous les pixels de la paire de sprites */
 void fa_pair_plot(fa_sprpair *p, UWORD x, UWORD y, UBYTE couleur);   /* couleur 0 = transparent */
 /* Une image en octets (une couleur 0..15 par octet), coin en (x, y) dans la paire. */
 void fa_pair_image(fa_sprpair *p, const UBYTE *pixels, UWORD l, UWORD h, UWORD x, UWORD y);
 void fa_pair_move(fa_sprpair *p, WORD x, WORD y);       /* coordonnées de l'écran (0,0 en haut à gauche) */
-void fa_pair_hide(fa_sprpair *p);
+void fa_pair_hide(fa_sprpair *p);   /* cache la paire (fa_pair_move la remontre) */
 
-void fa_spr_bank(UWORD banque);
+void fa_spr_bank(UWORD banque);   /* la banque de 16 couleurs des sprites (15 = couleurs 240 à 255, par défaut) */
 
 /* 0.10.0 : animation sans redessiner. Dessiner chaque image une fois, la ranger avec
    fa_pair_save (tampon de fa_pair_size octets, en n'importe quelle mémoire), puis la
    remettre en place d'une simple copie avec fa_pair_load. */
 ULONG fa_pair_size(const fa_sprpair *p);
-void  fa_pair_save(const fa_sprpair *p, UWORD *dest);
+void  fa_pair_save(const fa_sprpair *p, UWORD *dest);   /* range les données de la paire dans dest (fa_pair_size octets) */
 void  fa_pair_load(fa_sprpair *p, const UWORD *src);                          /* banque de 16 couleurs (0 à 15) ; 15 par défaut */
 
 #endif

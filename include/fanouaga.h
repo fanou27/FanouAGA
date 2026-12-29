@@ -7,7 +7,7 @@
 #ifndef FANOUAGA_H
 #define FANOUAGA_H
 
-#define FA_VERSION "0.20.0"
+#define FA_VERSION "0.24.0"
 
 #include "fa_hw.h"
 #include "fa_sys.h"
@@ -31,5 +31,7 @@
 #include "fa_ham8.h"
 #include "fa_vec.h"
 #include "fa_boxes.h"
+#include "fa_splash.h"
+#include "fa_map.h"
 
 #endif

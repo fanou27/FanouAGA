@@ -22,7 +22,7 @@ typedef struct {
 } fa_font;
 
 fa_font *fa_font_load(const char *nom);                              /* avant fa_init() */
-UWORD    fa_text_width(const fa_font *f, const char *texte);
+UWORD    fa_text_width(const fa_font *f, const char *texte);   /* la largeur en pixels d'un texte dans cette police */
 /* Dessine le texte, coin haut-gauche en (x, y). */
 void     fa_text_draw(fa_bitmap *bm, const fa_font *f, WORD x, WORD y, const char *texte, UBYTE couleur);
 /* Même chose dans une paire de sprites (couleur 1 à 15). */

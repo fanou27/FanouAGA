@@ -39,7 +39,7 @@ fa_bitmap *fa_bitmap_alloc(void);
 
 /* Dessin au processeur (lent mais simple ; le blitter viendra à l'étape 2). */
 void fa_bm_clear(fa_bitmap *bm);
-void fa_bm_plot(fa_bitmap *bm, UWORD x, UWORD y, UBYTE couleur);
+void fa_bm_plot(fa_bitmap *bm, UWORD x, UWORD y, UBYTE couleur);   /* un point de couleur en (x, y), au processeur */
 void fa_bm_hline(fa_bitmap *bm, UWORD y, UBYTE couleur);           /* ligne entière */
 void fa_bm_copy(fa_bitmap *dest, const fa_bitmap *src);            /* même taille */
 

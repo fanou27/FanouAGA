@@ -86,9 +86,15 @@ static int conf_ok(const fa_dpf_conf *cf)
     return 1;
 }
 
+/* 0.24.0 : en mode fixe, PF2 peut être plus haut que l'écran (pf2_hauteur) : il défile alors VERTICALEMENT */
+static UWORD haut_pf2(const fa_dpf_conf *cf)
+{
+    return (UWORD)(cf->fixe && cf->pf2_hauteur > cf->hauteur ? cf->pf2_hauteur : cf->hauteur);
+}
+
 static ULONG taille_pf2(const fa_dpf_conf *cf)
 {
-    return (ULONG)((cf->pf2_largeur + (cf->fixe ? 0 : PF1_LARGEUR)) / 8) * 4 * cf->hauteur;
+    return (ULONG)((cf->pf2_largeur + (cf->fixe ? 0 : PF1_LARGEUR)) / 8) * 4 * haut_pf2(cf);
 }
 
 /* les listes copper d'un mode ; PF1 doit être prêt (largeur l1), pf2mem alloué */
@@ -109,7 +115,7 @@ static int construire(mode_t *m, const fa_dpf_conf *cf, UBYTE *pf2mem, UWORD l1)
     rb2 = (UWORD)((m->conf.pf2_largeur + (m->conf.fixe ? 0 : PF1_LARGEUR)) / 8);
     m->pf2.planes = pf2mem;
     m->pf2.width = (UWORD)(rb2 * 8);
-    m->pf2.height = m->conf.hauteur;
+    m->pf2.height = haut_pf2(&m->conf);
     m->pf2.depth = 4;
     m->pf2.rowbytes = rb2;
     m->pf2.modulo = (UWORD)(rb2 * 4);
@@ -266,8 +272,11 @@ static void appliquer(void)
 {
     UWORD b, p, d, cprec = 0;
     if (M->conf.fixe) {
+        /* défilement vertical : on montre PF2 à partir de la ligne y (pos[0], en lignes) */
+        ULONG y = pos[0], ymax = (ULONG)(M->pf2.height - M->conf.hauteur);
+        if (y > ymax) y = ymax;
         for (p = 0; p < 4; p++) {
-            ULONG a = (ULONG)(M->pf2.planes + p * M->pf2.rowbytes);
+            ULONG a = (ULONG)(M->pf2.planes + y * M->pf2.modulo + p * M->pf2.rowbytes);
             M->ref_ptr2[p * 4 + 1] = (UWORD)(a >> 16);
             M->ref_ptr2[p * 4 + 3] = (UWORD)(a & 0xffff);
         }

@@ -26,6 +26,7 @@ int  fa_key_down(UBYTE code);     /* 1 tant que la touche est enfoncée         
 int  fa_key_pressed(UBYTE code);  /* 1 une seule fois par appui (puis 0)           */
 void fa_key_flush(void);          /* oublier les appuis pas encore lus             */
 int  fa_mouse_left(void);         /* 1 tant que le bouton gauche est enfoncé       */
+void fa_mouse_move(WORD *dx, WORD *dy);   /* 0.24 : le déplacement de la souris depuis l'appel d'avant (le premier rend 0) */
 
 /* Joystick : port 1 = celui du joystick (le second port de l'Amiga), 0 = souris. */
 #define FA_JOY_UP    0x01
@@ -45,6 +46,6 @@ UWORD fa_joy_read(UWORD port);    /* combinaison des FA_JOY_* tenus en ce moment
 #define FA_PAD_REVERSE 0x0200     /* gâchette gauche */
 #define FA_PAD_PLAY    0x0400
 #define FA_PAD_CD32    0x8000     /* indique qu'une manette CD32 a répondu */
-UWORD fa_pad_read(UWORD port);
+UWORD fa_pad_read(UWORD port);   /* la manette CD32 ou le joystick du port (1 = le port des jeux) : FA_PAD_* et FA_JOY_* tenus */
 
 #endif

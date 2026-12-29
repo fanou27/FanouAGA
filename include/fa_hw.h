@@ -14,7 +14,7 @@
 
 /* lecture / écriture d'un registre 16 bits ou 32 bits des custom chips */
 #define FA_REG(off)    (*(volatile UWORD *)(FA_CUSTOM_BASE + (off)))
-#define FA_REG32(off)  (*(volatile ULONG *)(FA_CUSTOM_BASE + (off)))
+#define FA_REG32(off)  (*(volatile ULONG *)(FA_CUSTOM_BASE + (off)))   /* un registre 32 bits du matériel (à l'adresse $DFF000 + off) */
 
 /* registres utilisés (décalages depuis $DFF000) */
 #define FA_DMACONR  0x002

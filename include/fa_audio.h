@@ -44,7 +44,7 @@ void fa_audio_quit(void);                     /* appelé aussi par fa_quit() */
 
 fa_module *fa_mod_load(const char *nom);      /* charge un .mod en chip (avant fa_init) */
 void fa_mod_play(fa_module *m, UWORD position);  /* joue depuis la position (0 = début) */
-void fa_mod_stop(void);
+void fa_mod_stop(void);   /* arrête la musique */
 void fa_mod_volume(UWORD volume);             /* volume général de la musique 0..64 */
 void fa_mod_pause(int pause);                 /* 1 : silence, 0 : reprend là où elle était */
 UBYTE fa_mod_trigger(void);                   /* dernier paramètre E8x rencontré (synchronisation) */

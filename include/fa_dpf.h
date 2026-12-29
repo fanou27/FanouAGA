@@ -62,6 +62,11 @@ typedef struct {
        de PF2 (pendant le retour du faisceau) : un décor de 15 couleurs PAR BANDE, soit
        des centaines de couleurs sur l'écran. 0 = une seule palette. */
     UWORD pal_lignes;
+    /* 0.24.0 : mode FIXE seulement. Hauteur de PF2 (0 = celle de l'écran). Plus haut que
+       l'écran, PF2 DÉFILE VERTICALEMENT : fa_scroll_set(0, y) montre PF2 à partir de sa
+       ligne y (0 = en haut, au plus pf2_hauteur - hauteur). Pour un shoot vertical : un
+       décor de 320 x 2048 (320 Ko de mémoire chip), la caméra part du bas et monte. */
+    UWORD pf2_hauteur;
 } fa_dpf_conf;
 
 int        fa_dpf_open(const fa_dpf_conf *c);  /* avant fa_init() : mémoire chip et listes copper */
@@ -84,7 +89,7 @@ UWORD      fa_dpf_buffer(void);                /* numéro (0 ou 1) du tampon de 
 /* Position du décor dans une bande, en QUARTS de pixel. Elle peut croître sans fin :
    elle est ramenée dans le décor (modulo 4 x L). Appliquée au prochain fa_dpf_swap(). */
 void  fa_scroll_set(UWORD bande, ULONG x_quarts);
-ULONG fa_scroll_get(UWORD bande);
+ULONG fa_scroll_get(UWORD bande);   /* la position du décor dans la bande, en quarts de pixel (mode fixe : en lignes) */
 
 /* Couleur du fond (couleur 0) à partir de cette ligne de l'écran (0 = première ligne
    visible). 4 bits par composante dans la liste (l'AGA recopie les bits forts). */

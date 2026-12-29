@@ -1,5 +1,51 @@
 # Historique de FanouAGA
 
+
+
+
+## 0.24.0 (29 décembre 2026) - Défilement vertical du décor
+
+- `fa_dpf` en mode fixe : nouveau champ `pf2_hauteur` dans `fa_dpf_conf`. Un PF2 plus haut que l'écran
+  défile VERTICALEMENT par le matériel : `fa_scroll_set(0, y)` le montre à partir de sa ligne y (seuls
+  les pointeurs des plans changent, rien n'est redessiné). Sert au modèle shoot-vertical d'AmigaStudio.
+  Les anciens programmes ne changent pas (le champ vaut 0).
+- `fa_mouse_move(&dx, &dy)` : le déplacement de la souris depuis l'appel d'avant (compteurs de JOY0DAT),
+  pour les jeux au curseur (modèles aventure et enquête d'AmigaStudio).
+
+## 0.23.1 (29 décembre 2026) - En-têtes documentés pour l'aide d'AmigaStudio
+
+- Chaque fonction des en-têtes a maintenant son commentaire (21 ajoutés) : l'aide en ligne et
+  l'auto-complétion d'AmigaStudio 0.5 les lisent directement.
+- `fa_map.h` : l'`#include "fa_sprite.h"` remonte en haut du fichier.
+## 0.23.0 (29 décembre 2026) - Décors en tuiles et images de sprites
+
+- `fa_map` (`include/fa_map.h`) : les décors FAMP faits par l'éditeur de décors d'AmigaStudio.
+  `fa_map_load` (tuiles en chip), `fa_map_draw` (la carte vue depuis une tuile, au blitter),
+  `fa_map_tile`, `fa_map_get`, `fa_map_set`, `fa_map_flags` (drapeaux sous un pixel :
+  `FA_TUILE_SOLIDE`, `FA_TUILE_DANGER`, `FA_TUILE_ECHELLE`, `FA_TUILE_PLATE`). Les tuiles peuvent avoir
+  moins de plans que l'écran (les plans du dessus sont mis à zéro).
+- `fa_sprset` : les images de sprites matériels FASP (éditeur de sprites d'AmigaStudio).
+  `fa_sprset_load`, `fa_sprset_prepare` (avant fa_init : les images au format de la paire),
+  `fa_sprset_show` (une copie, seulement si l'image change).
+- Vérifié dans FS-UAE avec la démo du modèle « editeurs » d'AmigaStudio.
+## 0.22.0 (29 décembre 2026) - L'écran de démarrage dans le décor du Terrier
+
+- `fa_splash()` : sur un écran de 6 plans ou plus (320 de large au moins), l'écran de démarrage est le
+  décor du Terrier : nuit du désert, lune, le coyote de Fanou sur son rocher, le badge de Fanou et
+  « Jeu développé avec AmigaStudio By Fanou ». 64 couleurs, 6 plans compressés en ByteRun1 (30 Ko au lieu
+  de 60) dans `src/fa_splash_scene.h`, fabriqué par `tools/splash/fa_splash_scene.py`.
+- Sur 4 ou 5 plans, l'ancien badge dessiné reste.
+- Vérifié dans FS-UAE avec le casse-brique d'AmigaStudio (8 plans).
+## 0.21.0 (29 décembre 2026) - fa_splash : l'écran de démarrage d'AmigaStudio
+
+- Nouveau module `fa_splash` (`include/fa_splash.h`, `src/fa_splash.c`) : trois secondes, le coyote dans son
+  badge bleu nuit cerclé d'orange, « Jeu développé avec AmigaStudio By Fanou ». A, Espace ou Entrée
+  l'abrègent. À appeler après `fa_screen_open()` et `fa_init()` (au moins 4 plans) ; au retour, les deux
+  tampons sont effacés et la palette est au noir.
+- Les dessins (coyote et textes en 1 bit, DejaVu Sans) sont dans `src/fa_splash_img.h`, refait par
+  `tools/splash/fa_splash_gen.py` : rien à charger depuis le disque.
+- Premier utilisateur : le projet de départ d'AmigaStudio (casse-brique).
+
 ## 0.20.0 (28 décembre 2026) - fa_vec : les plis des vêtements, l'ombre au sol
 
 - Les **plis** (l'ombre des vêtements, comme dans Kawagiri) : une partie marquée 0x80 se pose sur la partie

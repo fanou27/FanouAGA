@@ -33,7 +33,7 @@ void fa_quit(void);
    fa_sys_resume() : remontrer l'écran (fa_dpf_show, fa_screen_show...) et relancer la
    musique (fa_mod_play). */
 void fa_sys_pause(void);
-void fa_sys_resume(void);
+void fa_sys_resume(void);   /* rend la main au système un instant (après fa_sys_pause) */
 
 /* Ce que fa_init() a trouvé (valables aussi avant, après un fa_detect()). */
 void fa_detect(void);

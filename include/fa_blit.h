@@ -38,7 +38,7 @@ typedef struct {
     UWORD words, height;      /* 0 = rien à effacer */
 } fa_rect;
 
-void fa_blit_wait(void);
+void fa_blit_wait(void);   /* attend la fin du travail du blitter (et des BOBs en file) avant d'écrire au processeur */
 /* Efface un bitmap entier (couleur 0). */
 void fa_blit_clear(fa_bitmap *bm);
 /* Copie le rectangle r de src vers dest (mêmes dimensions de bitmap). */
@@ -70,6 +70,6 @@ int  fa_rect_hits_mask(const fa_rect *r, const fa_mask *m);
    blitter), en fa_mask. bits : mémoire chip d'au moins fa_mask_size(bob) octets ;
    depth = nombre de plans du jeu d'images (fa_bobset.depth). */
 ULONG fa_mask_size(const fa_bob *bob);
-void  fa_mask_from_bob(fa_mask *m, UBYTE *bits, const fa_bob *bob, UWORD depth, WORD x, WORD y);
+void  fa_mask_from_bob(fa_mask *m, UBYTE *bits, const fa_bob *bob, UWORD depth, WORD x, WORD y);   /* fabrique le masque d'un seul plan d'un BOB posé en (x, y) (collisions avec le décor) */
 
 #endif
