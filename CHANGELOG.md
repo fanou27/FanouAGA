@@ -1,7 +1,21 @@
 # Historique de FanouAGA
 
+## 0.25.0 (31 décembre 2026) - La Console de Fanou (étape 1 : dans l'émulateur)
 
-
+- `examples/09_console` : **le carrousel**, un Terrier en édition console. Il vit DANS l'Amiga, lancé par
+  `S:User-Startup` avant `LoadWB` : le même disque démarrera sous FS-UAE ou Amiberry, sur la THEA, NanoMig ou MiSTer.
+  - une grande jaquette (192 x 120, 128 couleurs) au milieu, les voisins de chaque côté, les rubriques en haut
+    (Jeux, Mes jeux, Démos, Outils, Système) ; gauche / droite : le jeu, haut / bas : la rubrique, Tir : jouer ;
+  - lit les mêmes `terrier.txt` que Le Terrier (+ `rubrique=`, `action=workbench|redemarrer`), dans `JEUX:`,
+    `SYS:Console/Jeux` et `TERRIER:` ; `propre=oui` redémarre l'Amiga avant le jeu et y revient ensuite ;
+  - « Workbench » arrête le carrousel : la Startup-Sequence continue et ouvre le bureau.
+- `examples/09_console/console.py` (et `make console`) fabrique, à partir de TON disque système de la THEA :
+  `Console-Systeme.hdf` (une copie avec le carrousel), `Console-Jeux.hdf` (tes jeux WHDLoad .lha, des dossiers
+  prêts, tes projets AmigaStudio compilés), les jaquettes (ta PNG, l'écran titre du projet, ou une carte au nom du
+  jeu), et les réglages Amiberry (conseillé : il montre le pointeur sur le Workbench RTG) et FS-UAE. Rien de cela ne
+  va sur GitHub.
+- Le Workbench et les jeux WHDLoad démarrent après un redémarrage, sur un Amiga neuf ; l'icône « La Console »
+  (le coyote, `examples/09_console/retour.c`) sur le bureau ramène au carrousel.
 
 ## 0.24.0 (29 décembre 2026) - Défilement vertical du décor
 

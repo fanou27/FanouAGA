@@ -1,0 +1,66 @@
+La Console de Fanou - étape 1 : dans l'émulateur
+=================================================
+(c) 2026 ALONSO Stéphane [Fanou] - by Fanou & Claude
+
+Une console « façon THEA1200 », mais dont le carrousel vit DANS l'Amiga : il démarre avant le
+Workbench, sur une copie du disque système de ta THEA. Le même disque pourra ensuite démarrer
+sur la THEA, sur NanoMig (Tang Console 60K) ou sur MiSTer : c'est l'étape 2.
+
+Fabriquer (une commande, dans FanouAGA)
+---------------------------------------
+  make console                                   nos programmes (La Crypte, Hello)
+  make console LHA=~/amiga/jeux-whdload          + tes jeux WHDLoad (.lha)
+  make console AMIGASTUDIO="~/amiga/trv/MeurtreAuLouvreAGA"   + tes projets AmigaStudio compilés
+  make console DOSSIERS=~/amiga/console/mes-dossiers          + des dossiers prêts (terrier.txt)
+  make console JAQUETTES=~/amiga/console/jaquettes            avec tes images NomDuJeu.png
+(on peut tout mettre dans la même commande). Ce qu'il faut :
+  ~/amiga/thea/thea1200_system.hdf et kick40068.A1200 (ceux de ta THEA, tools/installer-thea.sh)
+  lha (sudo apt install lhasa), amitools (xdftool, rdbtool), Pillow
+  WHDLoad pour les jeux .lha : examples/06_terrier/local/C/WHDLoad (et local/Devs/Kickstarts)
+
+Tout sort dans ~/amiga/console (CONSOLE=... pour ailleurs). Rien de tout cela ne va sur GitHub :
+le système, le Kickstart, WHDLoad et les jeux sont à toi.
+  Console-Systeme.hdf    la copie du disque système, avec SYS:Console/ et le lancement du carrousel
+                         dans S:User-Startup (bloc « Console de Fanou », retiré et remis à chaque fois)
+  Console-Jeux.hdf       JEUX: un dossier par jeu
+  Console-A1200.fs-uae   un A1200 comme la THEA (68020, 2 Mo chip, 4 Mo fast, carte RTG)
+  Console-Muscle.fs-uae  68040 JIT, 128 Mo, carte RTG : le Workbench de rêve
+  Console-A1200.uae      la même machine pour Amiberry
+  rapport.txt            la liste des jeux, et ceux qui n'ont pas pu être ajoutés
+
+Jouer
+-----
+  make console-amiberry          Amiberry, l'émulateur de la THEA : le conseillé
+                                 (flatpak install flathub com.blitterstudio.amiberry)
+  make console-amiberry-muscle   Amiberry, 68040 et 128 Mo
+  make console-lancer            FS-UAE (mais il ne montre pas le pointeur sur le Workbench RTG :
+  make console-muscle            make console WB_NATIF=1 pour un Workbench en 640 x 512)
+Gauche / droite : le jeu. Haut / bas (ou les gâchettes de la manette CD32) : la rubrique.
+Tir, Entrée ou Espace : jouer. Échap : le Workbench.
+Jeux WHDLoad : F10 revient à la Console. Nos jeux : Échap sur l'écran titre.
+Système > Workbench : l'Amiga redémarre et ouvre le bureau de ta THEA (sur un Amiga neuf), en RTG.
+Sur le bureau, l'icône « La Console » (le coyote) redémarre l'Amiga et ramène au carrousel.
+(N'utilise pas Workbench > Quitter : sans bureau ni Shell, l'Amiga reste bloqué.)
+Système > Redémarrer : retour à la Console. Les jeux WHDLoad démarrent aussi après un redémarrage.
+
+Les jaquettes
+-------------
+192 x 120, 128 couleurs (jaquette.fai dans le dossier du jeu). Elles viennent, dans l'ordre :
+de JAQUETTES/NomDuJeu.png, de l'écran titre d'un projet AmigaStudio (assets/images/titre.png),
+de la vignette du Terrier (vignette.png), ou sinon d'une carte au nom du jeu. Une image d'une autre
+taille est remplie et coupée au milieu. Pour en changer : remplace l'image et refais make console.
+
+Un dossier de jeu (comme Le Terrier)
+------------------------------------
+  terrier.txt   titre=Pinball Fantasies
+                court=Pinball               (le nom sur les cartes voisines, facultatif)
+                rubrique=Jeux               (Jeux, Mes jeux, Démos, Outils, Système ou autre)
+                ligne=...                   (3 lignes de description au plus)
+                lancer=WHDLoad PinballFantasies.slave PRELOAD QUITKEY=89
+                propre=oui                  (redémarre l'Amiga avant : les jeux qui prennent la machine)
+  jaquette.fai  (ou jaquette.png / vignette.png, converties par make console)
+
+Pas encore là (étape 2 et suivantes)
+------------------------------------
+- les jeux en .adf (il faudrait un lecteur de disquette virtuel dans l'Amiga) ;
+- le même disque sur la THEA, NanoMig et MiSTer (une seule image RDB avec deux partitions) ;

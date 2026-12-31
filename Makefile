@@ -27,7 +27,7 @@ ASMS    = fa_sys_asm fa_input_asm ptplayer fa_mini_asm fa_spmux_asm fa_stars_asm
 OBJS    = $(MODULES:%=build/obj/%.o) $(ASMS:%=build/obj/%.o)
 LIB     = lib/fanouaga.lib
 
-EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier 07_crypte/crypte 08_defilement/defilement
+EXEMPLES = 00_fondations/fondations 01_ecran/ecran 02_bobs/bobs 03_sprites/sprites 04_son/son 05_hello/hello 06_terrier/terrier 07_crypte/crypte 08_defilement/defilement 09_console/carrousel 09_console/retour
 # celui que lancent make run et make run-thea :
 EXEMPLE ?= 04_son/son
 # les données des exemples (police, musique, bruitages), à côté de l'exécutable
@@ -347,3 +347,38 @@ dist: adf
 	@echo "dist/ : $$(ls dist)"
 
 .PHONY: dist
+
+# ---------------------------------------------------------------------------------------------
+# La Console de Fanou (examples/09_console) : un carrousel DANS l'Amiga, avant le Workbench,
+# sur une copie du disque système de ta THEA. Tout sort dans $(CONSOLE) (jamais sur GitHub).
+#   make console LHA=~/amiga/jeux-whdload DOSSIERS=~/amiga/console/mes-dossiers \
+#                AMIGASTUDIO="~/amiga/trv/MeurtreAuLouvreAGA" JAQUETTES=~/amiga/console/jaquettes
+#   make console-amiberry          (Amiberry, A1200 comme la THEA : le conseillé, pointeur visible en RTG)
+#   make console-amiberry-muscle   (Amiberry, 68040 et 128 Mo)
+#   make console-lancer            (FS-UAE, A1200 comme la THEA ; WB_NATIF=1 pour voir le pointeur)
+#   make console-muscle            (FS-UAE, 68040 JIT + RTG)
+# Sans DOSSIERS, nos programmes (La Crypte, Hello...) sont pris dans build/console-programmes.
+CONSOLE ?= $(HOME)/amiga/console
+console: build/09_console/carrousel build/09_console/retour crypte build/05_hello/hello
+	@rm -rf build/console-programmes; mkdir -p build/console-programmes/Hello
+	cp -r $(CRYPTE) build/console-programmes/Crypte
+	cp build/05_hello/hello data/police.faf examples/06_terrier/programmes/Hello/terrier.txt \
+	   examples/06_terrier/programmes/Hello/vignette.png build/console-programmes/Hello/
+	python3 examples/09_console/console.py --systeme $(THEA)/thea1200_system.hdf --kickstart $(THEA)/kick40068.A1200 \
+	   --dossiers build/console-programmes $(if $(DOSSIERS),--dossiers $(DOSSIERS)) $(if $(LHA),--lha $(LHA)) \
+	   $(foreach p,$(AMIGASTUDIO),--amigastudio $(p)) $(if $(JAQUETTES),--jaquettes $(JAQUETTES)) $(if $(WB_NATIF),--wb-natif) --sortie $(CONSOLE)
+# Amiberry (Flatpak com.blitterstudio.amiberry, ou la commande amiberry) : le conseillé
+AMIBERRY ?= $(shell command -v amiberry 2>/dev/null || echo flatpak run com.blitterstudio.amiberry)
+console-amiberry:
+	@test -f $(CONSOLE)/Console-A1200.uae || { echo "Pas de Console dans $(CONSOLE) : fais d'abord make console"; exit 1; }
+	$(AMIBERRY) --config $(CONSOLE)/Console-A1200.uae -G
+console-amiberry-muscle:
+	@test -f $(CONSOLE)/Console-Muscle.uae || { echo "Pas de Console dans $(CONSOLE) : fais d'abord make console"; exit 1; }
+	$(AMIBERRY) --config $(CONSOLE)/Console-Muscle.uae -G
+console-lancer:
+	@test -f $(CONSOLE)/Console-A1200.fs-uae || { echo "Pas de Console dans $(CONSOLE) : fais d'abord make console"; exit 1; }
+	fs-uae $(CONSOLE)/Console-A1200.fs-uae
+console-muscle:
+	@test -f $(CONSOLE)/Console-Muscle.fs-uae || { echo "Pas de Console dans $(CONSOLE) : fais d'abord make console"; exit 1; }
+	fs-uae $(CONSOLE)/Console-Muscle.fs-uae
+.PHONY: console console-lancer console-muscle console-amiberry console-amiberry-muscle
